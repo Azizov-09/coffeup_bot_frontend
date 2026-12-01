@@ -1,0 +1,75 @@
+const currency = new Intl.NumberFormat('uz-UZ', {
+  style: 'currency',
+  currency: 'UZS',
+  maximumFractionDigits: 0,
+});
+
+const dateTime = new Intl.DateTimeFormat('uz-UZ', {
+  timeZone: 'Asia/Tashkent',
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
+
+const shortDate = new Intl.DateTimeFormat('uz-UZ', {
+  timeZone: 'Asia/Tashkent',
+  dateStyle: 'medium',
+});
+
+export function formatMoney(value: number | null | undefined): string {
+  if (value === null || value === undefined) return '—';
+  if (!Number.isSafeInteger(value)) {
+    throw new Error("Pul qiymati butun son bo'lishi kerak.");
+  }
+  return currency.format(value);
+}
+
+export function formatDate(value: string | null | undefined): string {
+  if (!value) return '—';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? 'Sana mavjud emas' : dateTime.format(date);
+}
+
+export function formatShortDate(value: string | null | undefined): string {
+  if (!value) return '—';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? 'Sana mavjud emas' : shortDate.format(date);
+}
+
+export function isValidCoordinates(
+  latitude: number | null | undefined,
+  longitude: number | null | undefined,
+): boolean {
+  return (
+    typeof latitude === 'number' &&
+    typeof longitude === 'number' &&
+    Number.isFinite(latitude) &&
+    Number.isFinite(longitude) &&
+    Math.abs(latitude) <= 90 &&
+    Math.abs(longitude) <= 180
+  );
+}
+
+export function mapLinks(latitude: number | null | undefined, longitude: number | null | undefined) {
+  if (!isValidCoordinates(latitude, longitude)) return null;
+  const lat = latitude as number;
+  const lng = longitude as number;
+  return {
+    google: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lat},${lng}`)}`,
+    yandex: `https://yandex.com/maps/?pt=${encodeURIComponent(`${lng},${lat}`)}&z=17&l=map`,
+  };
+}
+
+export function sanitizePhoneHref(phone: string | null | undefined): string | null {
+  if (!phone) return null;
+  const cleaned = phone.replace(/[^\d+]/g, '');
+  return /^\+?\d{7,15}$/.test(cleaned) ? `tel:${cleaned}` : null;
+}
+
+export function waitingTime(createdAt: string, now: number): string {
+  const created = Date.parse(createdAt);
+  if (!Number.isFinite(created)) return '—';
+  const minutes = Math.max(0, Math.floor((now - created) / 60000));
+  return minutes < 60
+    ? `${minutes} daq`
+    : `${Math.floor(minutes / 60)} soat ${minutes % 60} daq`;
+}
