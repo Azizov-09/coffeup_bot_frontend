@@ -24,7 +24,13 @@ import { errorMessage, finishLogicalOperation } from '../../lib/http';
 import { formatMoney } from '../../lib/format';
 import type { Product, ProductSize, ProductVariant } from './types';
 
-const defaultSugarLevels = ['0%', '25%', '50%', '75%', '100%'];
+const defaultSugarLevels = ['0', '1', '2', '3'];
+const sugarLevelLabels: Record<string, string> = {
+  '0': '0 (Shakarsiz)',
+  '1': '1 qoshiq',
+  '2': '2 qoshiq',
+  '3': '3 qoshiq',
+};
 const sizes: ProductSize[] = ['S', 'M', 'L'];
 
 interface FormState {
@@ -53,7 +59,7 @@ function emptyForm(categoryId = ''): FormState {
       { size: 'M', enabled: true, price: 26000 },
       { size: 'L', enabled: false, price: 30000 },
     ],
-    sugarLevels: ['0%', '50%', '100%'],
+    sugarLevels: ['0', '1', '2', '3'],
     addonIds: [],
     branchIds: [],
   };
@@ -502,10 +508,10 @@ export function ProductsPage() {
               />
             </div>
             <div className="checkbox-row">
-              {defaultSugarLevels.map(level => (
+              {Array.from(new Set([...defaultSugarLevels, ...formState.sugarLevels])).map(level => (
                 <Checkbox
                   key={level}
-                  label={`Shakar ${level}`}
+                  label={sugarLevelLabels[level] ?? `Shakar ${level}`}
                   checked={formState.sugarLevels.includes(level)}
                   onChange={() => toggleArrayValue('sugarLevels', level)}
                 />

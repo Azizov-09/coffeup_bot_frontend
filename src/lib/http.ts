@@ -23,7 +23,12 @@ const messages: Readonly<Record<number, string>> = {
 
 const errorSchema = z
   .object({
-    detail: z.string().optional(),
+    detail: z
+      .union([
+        z.string(),
+        z.array(z.object({ msg: z.string().optional() }).passthrough()),
+      ])
+      .optional(),
     message: z.string().optional(),
   })
   .passthrough();
@@ -126,7 +131,20 @@ export async function apiRequest<T>(path: string, options: RequestOptions<T>): P
         response.status >= 500
           ? "Serverda xatolik. Keyinroq qayta urinib ko'ring."
           : messages[response.status] ?? "So'rov bajarilmadi.";
-      const message = parsed.success ? parsed.data.detail ?? parsed.data.message ?? fallback : fallback;
+      const detailMessage = parsed.success
+        ? typeof parsed.data.detail === 'string'
+          ? parsed.data.detail
+          : Array.isArray(parsed.data.detail)
+            ? parsed.data.detail
+                .map(item => item.msg)
+                .filter((msg): msg is string => typeof msg === 'string' && msg.length > 0)
+                .join('; ')
+            : undefined
+        : undefined;
+      const message =
+        (parsed.success ? parsed.data.message : undefined) ||
+        detailMessage ||
+        fallback;
       throw new ApiError(response.status, message.slice(0, 500), response.headers.get('X-Request-ID'));
     }
     const raw: unknown = response.status === 204 ? null : await response.json();

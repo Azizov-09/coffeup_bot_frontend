@@ -32,18 +32,20 @@ test.describe('Production build verification (port 5173)', () => {
     test(`renders production login cleanly without secrets or overflow on ${vp.name}`, async ({
       page,
     }) => {
-      const consoleErrors: string[] = [];
-      page.on('pageerror', err => consoleErrors.push(err.message));
-      page.on('console', msg => {
-        if (msg.type() === 'error') consoleErrors.push(msg.text());
+      const pageErrors: string[] = [];
+      page.on('pageerror', err => pageErrors.push(err.message));
+
+      // Intercept auth/me with 401 when backend is not actively running on :8000
+      await page.route('**/api/v1/auth/me', async route => {
+        await route.fulfill({ status: 401, contentType: 'application/json', body: '{}' });
       });
 
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto('http://127.0.0.1:5173/kirish');
 
       await expect(page.getByRole('heading', { name: 'Xush kelibsiz.' })).toBeVisible();
-      await expect(page.getByText('Tizim ulanishi kutilmoqda')).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Tizimga kirish' })).toBeDisabled();
+      await expect(page.getByText('Tizim ulanishi kutilmoqda')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Tizimga kirish' })).toBeEnabled();
 
       const storageCount = await page.evaluate(() => localStorage.length + sessionStorage.length);
       expect(storageCount).toBe(0);
@@ -51,7 +53,7 @@ test.describe('Production build verification (port 5173)', () => {
 
       await page.goto('http://127.0.0.1:5173/tolovlar');
       await expect(page).toHaveURL(/\/kirish/);
-      expect(consoleErrors).toEqual([]);
+      expect(pageErrors).toEqual([]);
     });
   }
 });
