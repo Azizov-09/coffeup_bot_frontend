@@ -179,7 +179,9 @@ export function KitchenPage() {
                           <div>
                             <strong>{line.name}</strong>
                             <p>
-                              {[line.size, line.temperature, line.sugar].filter(Boolean).join(' · ')}
+                              {[line.size, line.flavor, line.temperature, line.sugar]
+                                .filter(Boolean)
+                                .join(' · ')}
                             </p>
                             {!!line.additions.length && <p>{line.additions.join(', ')}</p>}
                             {line.instructions && <p className="instruction">{line.instructions}</p>}

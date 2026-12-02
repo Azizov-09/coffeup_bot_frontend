@@ -24,7 +24,7 @@ import type {
   SupportThreadSummary,
 } from './types';
 
-export type ApiOrderOut = components['schemas']['OrderOut'] & {
+export type ApiOrderOut = Omit<components['schemas']['OrderOut'], 'order_surcharge'> & {
   order_surcharge?: number | null | undefined;
   surcharge?: number | null | undefined;
 };
@@ -106,6 +106,7 @@ export const productSchema = z.object({
   active: z.boolean().optional().default(true),
   temperatures: z.array(z.enum(['HOT', 'COLD'])).optional().default(['HOT']),
   sugar_levels: z.array(z.number().int()).optional().default([0, 50, 100]),
+  flavors: z.array(z.string()).optional().default(['Klassik']),
   variants: z.array(
     z.object({
       size: z.enum(['S', 'M', 'L']),
@@ -314,14 +315,22 @@ export const summarySchema = z.object({
   collected_revenue: z.number().int(),
   refunded: z.number().int(),
   unpaid: z.number().int(),
+  paid_orders: z.number().int().optional(),
+  average_order_value: z.number().int().optional(),
+  active_customers: z.number().int().optional(),
+  discount_total: z.number().int().optional(),
+  bonus_spent_total: z.number().int().optional(),
   order_surcharge_total: z.number().int().nullable().optional(),
   surcharge_total: z.number().int().nullable().optional(),
+  order_status_counts: z.record(z.string(), z.number().int()).optional(),
+  payment_method_revenue: z.record(z.string(), z.number().int()).optional(),
 });
 
 export const metricSchema = z.object({
   key: z.string(),
   orders: z.number().int(),
   revenue: z.number().int(),
+  quantity: z.number().int().nullable().optional(),
 });
 
 function str(value: unknown): string | null {
@@ -399,6 +408,7 @@ export function mapProduct(
       return { size, enabled: !!found, price: found?.price ?? 0 };
     }),
     sugarLevels: (p.sugar_levels ?? []).map(s => String(s)),
+    flavors: p.flavors ?? ['Klassik'],
     addonIds: addonsByProduct.get(p.id) ?? [],
     branchIds: [],
     version: p.version,
@@ -432,6 +442,7 @@ export function mapOrderLine(item: ApiOrderOut['items'][number], includePrices: 
     name: str(snap.name) ?? str(snap.product_name) ?? item.product_id,
     quantity: item.quantity,
     size: str(snap.size),
+    ...(str(snap.flavor) ? { flavor: str(snap.flavor) } : {}),
     temperature: str(snap.temperature),
     sugar,
     additions,

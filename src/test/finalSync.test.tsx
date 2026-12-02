@@ -300,7 +300,7 @@ describe('Final backend sync features', () => {
       status: 'COMPLETED',
       paymentStatus: 'PAID',
       subtotal: 32000,
-      orderSurcharge: undefined,
+      orderSurcharge: 0,
       deliveryFee: 15000,
       discountAmount: 0,
       bonusUsed: 0,

@@ -62,6 +62,7 @@ interface FormState {
   coldAvailable: boolean;
   variants: ProductVariant[];
   sugarLevels: string[];
+  flavors: string[];
   addonIds: string[];
   branchIds: string[];
 }
@@ -80,6 +81,7 @@ function emptyForm(categoryId = ''): FormState {
       { size: 'L', enabled: false, price: 30000 },
     ],
     sugarLevels: ['0', '1', '2', '3'],
+    flavors: ['Klassik'],
     addonIds: [],
     branchIds: [],
   };
@@ -187,6 +189,7 @@ export function ProductsPage() {
           coldAvailable: product.coldAvailable,
           variants: product.variants,
           sugarLevels: product.sugarLevels,
+          flavors: product.flavors ?? ['Klassik'],
           addonIds: product.addonIds,
           branchIds: product.branchIds,
           active: true,
@@ -228,6 +231,7 @@ export function ProductsPage() {
           },
       ),
       sugarLevels: product.sugarLevels,
+      flavors: product.flavors ?? ['Klassik'],
       addonIds: product.addonIds,
       branchIds: product.branchIds,
     });
@@ -371,7 +375,10 @@ export function ProductsPage() {
                     <ImagePreview src={row.imageUrl} alt={row.name} className="product-thumb-img" />
                     <span>
                       <strong>{row.name}</strong>
-                      <small>{row.categoryName}</small>
+                      <small>
+                        {row.categoryName}
+                        {row.flavors?.length ? ` · ${row.flavors.join(', ')}` : ''}
+                      </small>
                     </span>
                   </div>
                 ),

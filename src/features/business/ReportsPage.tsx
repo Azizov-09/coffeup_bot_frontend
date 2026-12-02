@@ -253,7 +253,7 @@ export function ReportsPage() {
                       title: 'USUL',
                       render: row => <PaymentMethodBadge method={row.method} />,
                     },
-                    { key: 'count', title: 'SONI', render: row => row.count },
+                    { key: 'count', title: 'SONI', render: row => (row.count > 0 ? row.count : '—') },
                     {
                       key: 'amount',
                       title: 'SUMMA',

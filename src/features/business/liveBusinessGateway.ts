@@ -91,6 +91,30 @@ async function fetchBranchMap(signal?: AbortSignal): Promise<Map<string, string>
   return new Map(res.items.map(b => [b.id, b.name]));
 }
 
+async function fetchProductMap(signal?: AbortSignal): Promise<Map<string, string>> {
+  const urls = [
+    `/api/v1/products${qs({ page_size: 100 })}`,
+    `/api/v1/products${qs({ status: 'archived', page_size: 100 })}`,
+  ];
+  const results = await Promise.allSettled(
+    urls.map(url =>
+      apiRequest(url, {
+        ...(signal ? { signal } : {}),
+        decode: raw => pageSchema(productSchema).parse(raw),
+      }),
+    ),
+  );
+  const map = new Map<string, string>();
+  for (const res of results) {
+    if (res.status === 'fulfilled') {
+      for (const p of res.value.items) {
+        map.set(p.id, p.name);
+      }
+    }
+  }
+  return map;
+}
+
 function tashkentDate(offsetDays = 0): string {
   const utc = Date.now() + offsetDays * 86_400_000;
   return new Intl.DateTimeFormat('en-CA', {
@@ -135,6 +159,18 @@ async function safeLatestReceipt(
   }
 }
 
+async function fetchOverviewMetrics(url: string, signal?: AbortSignal) {
+  try {
+    return await apiRequest(url, {
+      ...(signal ? { signal } : {}),
+      decode: raw => z.array(metricSchema).parse(raw),
+    });
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 403) return [];
+    throw err;
+  }
+}
+
 export const liveBusinessGateway: BusinessGateway = {
   available: true,
 
@@ -144,53 +180,58 @@ export const liveBusinessGateway: BusinessGateway = {
       date_from: filters.from,
       date_to: filters.to,
     });
-    const [summary, revSeries, topProducts, recentOrdersPage, pendingPayPage, completedPage, cancelledPage, branchMap] =
-      await Promise.all([
-        apiRequest(`/api/v1/dashboard/summary${query}`, {
+    const [
+      summary,
+      revSeries,
+      topProducts,
+      recentOrdersPage,
+      pendingPayPage,
+      completedPage,
+      cancelledPage,
+      branchMap,
+    ] = await Promise.all([
+      apiRequest(`/api/v1/dashboard/summary${query}`, {
+        signal,
+        decode: raw => summarySchema.parse(raw),
+      }),
+      fetchOverviewMetrics(`/api/v1/reports/revenue${query}`, signal),
+      fetchOverviewMetrics(`/api/v1/reports/products${query}`, signal),
+      apiRequest(
+        `/api/v1/orders${qs({ branch_id: filters.branch, date_from: filters.from, date_to: filters.to, page_size: 5 })}`,
+        {
           signal,
-          decode: raw => summarySchema.parse(raw),
-        }),
-        apiRequest(`/api/v1/reports/revenue${query}`, {
+          decode: raw => pageSchema(orderOutSchema).parse(raw),
+        },
+      ),
+      apiRequest(
+        `/api/v1/payments${qs({ branch_id: filters.branch, status: 'PENDING_VERIFICATION', page_size: 1 })}`,
+        {
           signal,
-          decode: raw => z.array(metricSchema).parse(raw),
-        }),
-        apiRequest(`/api/v1/reports/products${query}`, {
+          decode: raw => pageSchema(paymentOutSchema).parse(raw),
+        },
+      ),
+      apiRequest(
+        `/api/v1/orders${qs({ branch_id: filters.branch, date_from: filters.from, date_to: filters.to, status: 'COMPLETED', page_size: 1 })}`,
+        {
           signal,
-          decode: raw => z.array(metricSchema).parse(raw),
-        }),
-        apiRequest(
-          `/api/v1/orders${qs({ branch_id: filters.branch, date_from: filters.from, date_to: filters.to, page_size: 5 })}`,
-          {
-            signal,
-            decode: raw => pageSchema(orderOutSchema).parse(raw),
-          },
-        ),
-        apiRequest(
-          `/api/v1/payments${qs({ branch_id: filters.branch, status: 'PENDING_VERIFICATION', page_size: 1 })}`,
-          {
-            signal,
-            decode: raw => pageSchema(paymentOutSchema).parse(raw),
-          },
-        ),
-        apiRequest(
-          `/api/v1/orders${qs({ branch_id: filters.branch, date_from: filters.from, date_to: filters.to, status: 'COMPLETED', page_size: 1 })}`,
-          {
-            signal,
-            decode: raw => pageSchema(orderOutSchema).parse(raw),
-          },
-        ),
-        apiRequest(
-          `/api/v1/orders${qs({ branch_id: filters.branch, date_from: filters.from, date_to: filters.to, status: 'CANCELLED', page_size: 1 })}`,
-          {
-            signal,
-            decode: raw => pageSchema(orderOutSchema).parse(raw),
-          },
-        ),
-        fetchBranchMap(signal),
-      ]);
+          decode: raw => pageSchema(orderOutSchema).parse(raw),
+        },
+      ),
+      apiRequest(
+        `/api/v1/orders${qs({ branch_id: filters.branch, date_from: filters.from, date_to: filters.to, status: 'CANCELLED', page_size: 1 })}`,
+        {
+          signal,
+          decode: raw => pageSchema(orderOutSchema).parse(raw),
+        },
+      ),
+      fetchBranchMap(signal),
+    ]);
+    const productMap =
+      topProducts.length > 0 ? await fetchProductMap(signal) : new Map<string, string>();
 
-    const completedOrders = completedPage.total;
-    const activeOrders = Math.max(0, summary.orders - completedOrders - cancelledPage.total);
+    const completedOrders = summary.order_status_counts?.COMPLETED ?? completedPage.total;
+    const cancelledOrders = summary.order_status_counts?.CANCELLED ?? cancelledPage.total;
+    const activeOrders = Math.max(0, summary.orders - completedOrders - cancelledOrders);
 
     return {
       revenue: summary.collected_revenue,
@@ -199,7 +240,11 @@ export const liveBusinessGateway: BusinessGateway = {
       completedOrders,
       pendingPayments: pendingPayPage.total,
       revenueSeries: revSeries.map(m => ({ label: m.key, amount: m.revenue })),
-      popularProducts: topProducts.map(m => ({ id: m.key, name: m.key, quantity: m.orders })),
+      popularProducts: topProducts.map(m => ({
+        id: m.key,
+        name: productMap.get(m.key) ?? m.key,
+        quantity: m.quantity ?? m.orders,
+      })),
       recentOrders: recentOrdersPage.items.map(o => mapOfficeOrder(o, branchMap)),
     };
   },
@@ -617,6 +662,7 @@ export const liveBusinessGateway: BusinessGateway = {
           ...(input.id ? { version: input.version ?? 1 } : {}),
           temperatures,
           sugar_levels,
+          ...(input.flavors?.length ? { flavors: input.flavors } : {}),
           variants,
         },
         decode: raw => productSchema.parse(raw),
@@ -1178,6 +1224,8 @@ export const liveBusinessGateway: BusinessGateway = {
       dailySummary,
       weeklySummary,
       monthlySummary,
+      branchMap,
+      productMap,
     ] = await Promise.all([
       apiRequest(`/api/v1/reports/summary${query}`, {
         signal,
@@ -1225,39 +1273,53 @@ export const liveBusinessGateway: BusinessGateway = {
             { signal, decode: raw => summarySchema.parse(raw) },
           )
         : Promise.resolve(null),
+      fetchBranchMap(signal).catch(() => new Map<string, string>()),
+      fetchProductMap(signal),
     ]);
 
-    const aov =
-      completedPage.total > 0
-        ? Math.round(summary.collected_revenue / completedPage.total)
-        : 0;
+    const completedOrders = summary.order_status_counts?.COMPLETED ?? completedPage.total;
+    const cancelledOrders = summary.order_status_counts?.CANCELLED ?? cancelledPage.total;
+    const fallbackAov =
+      completedOrders > 0 ? Math.round(summary.collected_revenue / completedOrders) : 0;
     const surchargeTotal = summary.order_surcharge_total ?? summary.surcharge_total;
+    const paymentMethods: PaymentMethod[] = ['CASH', 'CARD_TRANSFER', 'QR_TRANSFER'];
+    const methodRevenue = summary.payment_method_revenue;
 
     return {
       dailyRevenue: dailySummary ? dailySummary.collected_revenue : summary.collected_revenue,
       weeklyRevenue: weeklySummary ? weeklySummary.collected_revenue : summary.collected_revenue,
       monthlyRevenue: monthlySummary ? monthlySummary.collected_revenue : summary.collected_revenue,
       totalOrders: summary.orders,
-      completedOrders: completedPage.total,
-      cancelledOrders: cancelledPage.total,
-      averageOrderValue: aov,
+      completedOrders,
+      cancelledOrders,
+      averageOrderValue: summary.average_order_value ?? fallbackAov,
       pendingPaymentsCount: pendingPage.total,
       pendingPaymentsAmount: summary.unpaid,
+      ...(typeof summary.paid_orders === 'number' ? { paidOrders: summary.paid_orders } : {}),
+      ...(typeof summary.active_customers === 'number'
+        ? { activeCustomers: summary.active_customers }
+        : {}),
       refundTotal: summary.refunded,
       ...(typeof surchargeTotal === 'number' ? { orderSurchargeTotal: surchargeTotal } : {}),
-      discountTotal: 0,
-      bonusUsedTotal: 0,
+      discountTotal: summary.discount_total ?? 0,
+      bonusUsedTotal: summary.bonus_spent_total ?? 0,
       revenueSeries: revSeries.map(m => ({ label: m.key, amount: m.revenue, orders: m.orders })),
       bestsellers: prodMetrics.map(m => ({
         id: m.key,
-        name: m.key,
-        quantity: m.orders,
+        name: productMap.get(m.key) ?? m.key,
+        quantity: m.quantity ?? m.orders,
         revenue: m.revenue,
       })),
-      paymentBreakdown: [],
+      paymentBreakdown: methodRevenue
+        ? paymentMethods.map(method => ({
+            method,
+            count: 0,
+            amount: methodRevenue[method] ?? 0,
+          }))
+        : [],
       branchPerformance: branchMetrics.map(m => ({
         branchId: m.key,
-        branchName: m.key,
+        branchName: branchMap.get(m.key) ?? m.key,
         orders: m.orders,
         revenue: m.revenue,
         cancelled: 0,

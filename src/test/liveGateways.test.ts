@@ -320,11 +320,33 @@ describe('Live OpenAPI v1.1.0 Gateway Adapters', () => {
             active: true,
             temperatures: ['COLD'],
             sugar_levels: [0, 1],
+            flavors: ['Vanil', 'Shokolad'],
             variants: [{ size: 'M', price: 28000 }],
           });
         }
         if (url.startsWith('/api/v1/products')) {
-          return jsonResponse({ items: [], total: 0, page: 1, page_size: 100 });
+          const isArchived = url.includes('status=archived');
+          return jsonResponse({
+            items: [
+              {
+                id: isArchived ? 'p-draft' : 'p-1',
+                version: 2,
+                created_at: '2026-12-01T08:00:00Z',
+                category_id: 'cat-1',
+                name: isArchived ? 'Latte Draft' : 'Ice Latte',
+                description: isArchived ? '' : 'Sovuq latte',
+                image_url: null,
+                active: !isArchived,
+                temperatures: isArchived ? ['HOT'] : ['COLD'],
+                sugar_levels: [0, 1],
+                flavors: isArchived ? ['Klassik'] : ['Vanil', 'Shokolad'],
+                variants: isArchived ? [] : [{ size: 'M', price: 28000 }],
+              },
+            ],
+            total: 1,
+            page: 1,
+            page_size: 100,
+          });
         }
         if (url.startsWith('/api/v1/categories') || url.startsWith('/api/v1/product-options')) {
           return jsonResponse({ items: [], total: 0, page: 1, page_size: 100 });
@@ -387,6 +409,15 @@ describe('Live OpenAPI v1.1.0 Gateway Adapters', () => {
         if (url.startsWith('/api/v1/orders/') && url.endsWith('/history')) {
           return jsonResponse([]);
         }
+        if (url.startsWith('/api/v1/dashboard/summary')) {
+          return jsonResponse({
+            orders: 12,
+            collected_revenue: 540000,
+            refunded: 0,
+            unpaid: 28000,
+            order_status_counts: { COMPLETED: 10, CANCELLED: 1 },
+          });
+        }
         if (url.startsWith('/api/v1/reports/summary')) {
           const parsed = new URL(url, 'http://localhost');
           const dateFrom = parsed.searchParams.get('date_from');
@@ -397,7 +428,14 @@ describe('Live OpenAPI v1.1.0 Gateway Adapters', () => {
               collected_revenue: 540000,
               refunded: 0,
               unpaid: 28000,
+              paid_orders: 10,
+              average_order_value: 54000,
+              active_customers: 8,
+              discount_total: 15000,
+              bonus_spent_total: 5000,
               order_surcharge_total: 120000,
+              order_status_counts: { COMPLETED: 10, CANCELLED: 1 },
+              payment_method_revenue: { CASH: 200000, CARD_TRANSFER: 240000, QR_TRANSFER: 100000 },
             });
           }
           if (dateFrom === dateTo) {
@@ -405,11 +443,13 @@ describe('Live OpenAPI v1.1.0 Gateway Adapters', () => {
           }
           return jsonResponse({ orders: 6, collected_revenue: 280000, refunded: 0, unpaid: 0 });
         }
-        if (
-          url.startsWith('/api/v1/reports/revenue') ||
-          url.startsWith('/api/v1/reports/products') ||
-          url.startsWith('/api/v1/reports/branches')
-        ) {
+        if (url.startsWith('/api/v1/reports/products')) {
+          return jsonResponse([{ key: 'p-1', orders: 4, revenue: 112000, quantity: 7 }]);
+        }
+        if (url.startsWith('/api/v1/reports/branches')) {
+          return jsonResponse([{ key: 'br-1', orders: 12, revenue: 540000 }]);
+        }
+        if (url.startsWith('/api/v1/reports/revenue')) {
           return jsonResponse([]);
         }
         if (url.startsWith('/api/v1/orders') || url.startsWith('/api/v1/payments')) {
@@ -424,15 +464,22 @@ describe('Live OpenAPI v1.1.0 Gateway Adapters', () => {
     expect(waiter.telegramLinked).toBe(true);
     expect(waiter.telegramUsername).toBe('@ibragimov_kh');
 
-    await liveBusinessGateway.products(
+    const draftProducts = await liveBusinessGateway.products(
       { search: '', categoryId: '', active: 'false', branchId: '' },
       new AbortController().signal,
     );
+    expect(draftProducts[0]?.active).toBe(false);
     expect(seenUrls.some(u => u.includes('/api/v1/products') && u.includes('status=archived'))).toBe(
       true,
     );
 
-    await liveBusinessGateway.saveProduct(
+    const activeProducts = await liveBusinessGateway.products(
+      { search: '', categoryId: '', active: 'true', branchId: '' },
+      new AbortController().signal,
+    );
+    expect(activeProducts[0]?.flavors).toEqual(['Vanil', 'Shokolad']);
+
+    const saved = await liveBusinessGateway.saveProduct(
       {
         id: 'p-1',
         version: 1,
@@ -443,13 +490,19 @@ describe('Live OpenAPI v1.1.0 Gateway Adapters', () => {
         coldAvailable: true,
         variants: [{ size: 'M', enabled: true, price: 28000 }],
         sugarLevels: ['0', '1'],
+        flavors: ['Vanil', 'Shokolad'],
         addonIds: [],
         branchIds: [],
         active: true,
       },
       'activate-p1',
     );
-    expect(patchBodies[0]).toMatchObject({ version: 1, active: true });
+    expect(patchBodies[0]).toMatchObject({
+      version: 1,
+      active: true,
+      flavors: ['Vanil', 'Shokolad'],
+    });
+    expect(saved.flavors).toEqual(['Vanil', 'Shokolad']);
 
     const newOrder = await liveBusinessGateway.order(
       'ord-surcharge',
@@ -474,6 +527,71 @@ describe('Live OpenAPI v1.1.0 Gateway Adapters', () => {
     expect(report.dailyRevenue).toBe(94000);
     expect(report.weeklyRevenue).toBe(280000);
     expect(report.monthlyRevenue).toBe(280000);
+    expect(report.averageOrderValue).toBe(54000);
+    expect(report.discountTotal).toBe(15000);
+    expect(report.bonusUsedTotal).toBe(5000);
     expect(report.orderSurchargeTotal).toBe(120000);
+    expect(report.completedOrders).toBe(10);
+    expect(report.cancelledOrders).toBe(1);
+    expect(report.bestsellers[0]).toMatchObject({ id: 'p-1', quantity: 7, revenue: 112000 });
+    expect(report.branchPerformance[0]).toMatchObject({
+      branchId: 'br-1',
+      branchName: 'COFFEEUP · Toshkent',
+    });
+    expect(report.paymentBreakdown).toEqual([
+      { method: 'CASH', count: 0, amount: 200000 },
+      { method: 'CARD_TRANSFER', count: 0, amount: 240000 },
+      { method: 'QR_TRANSFER', count: 0, amount: 100000 },
+    ]);
+
+    const overview = await liveBusinessGateway.overview(
+      { branch: '', from: '', to: '' },
+      new AbortController().signal,
+    );
+    expect(overview.completedOrders).toBe(10);
+    expect(overview.activeOrders).toBe(1);
+    expect(overview.popularProducts[0]).toEqual({
+      id: 'p-1',
+      name: 'Ice Latte',
+      quantity: 7,
+    });
+  });
+
+  it('returns dashboard overview cleanly when reports endpoints return 403 for OPERATOR', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.startsWith('/api/v1/dashboard/summary')) {
+          return jsonResponse({
+            orders: 6,
+            collected_revenue: 180000,
+            refunded: 0,
+            unpaid: 45000,
+            order_status_counts: { COMPLETED: 4, CANCELLED: 0 },
+          });
+        }
+        if (url.startsWith('/api/v1/reports/revenue') || url.startsWith('/api/v1/reports/products')) {
+          return jsonResponse({ detail: 'Forbidden' }, 403);
+        }
+        if (url.startsWith('/api/v1/branches')) {
+          return jsonResponse({ items: [], total: 0, page: 1, page_size: 100 });
+        }
+        if (url.startsWith('/api/v1/orders') || url.startsWith('/api/v1/payments')) {
+          return jsonResponse({ items: [], total: 0, page: 1, page_size: 25 });
+        }
+        return jsonResponse({}, 404);
+      }),
+    );
+
+    const overview = await liveBusinessGateway.overview(
+      { branch: '', from: '', to: '' },
+      new AbortController().signal,
+    );
+    expect(overview.totalOrders).toBe(6);
+    expect(overview.activeOrders).toBe(2);
+    expect(overview.completedOrders).toBe(4);
+    expect(overview.revenueSeries).toEqual([]);
+    expect(overview.popularProducts).toEqual([]);
   });
 });

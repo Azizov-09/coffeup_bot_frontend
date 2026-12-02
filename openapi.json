@@ -17475,7 +17475,7 @@
             "maximum": 1000000000.0,
             "minimum": 0.0,
             "title": "Delivery Fee",
-            "default": 10000
+            "default": 0
           },
           "minimum_order": {
             "type": "integer",
@@ -17569,7 +17569,7 @@
             "maximum": 1000000000.0,
             "minimum": 0.0,
             "title": "Delivery Fee",
-            "default": 10000
+            "default": 0
           },
           "minimum_order": {
             "type": "integer",
@@ -17658,7 +17658,7 @@
             "maximum": 1000000000.0,
             "minimum": 0.0,
             "title": "Delivery Fee",
-            "default": 10000
+            "default": 0
           },
           "minimum_order": {
             "type": "integer",
@@ -17775,6 +17775,13 @@
       },
       "CartItemIn": {
         "properties": {
+          "flavor": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Flavor",
+            "default": "Klassik"
+          },
           "product_id": {
             "type": "string",
             "title": "Product Id"
@@ -17843,6 +17850,13 @@
             "format": "date-time",
             "title": "Created At"
           },
+          "flavor": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Flavor",
+            "default": "Klassik"
+          },
           "product_id": {
             "type": "string",
             "title": "Product Id"
@@ -17905,6 +17919,13 @@
             "type": "integer",
             "minimum": 1.0,
             "title": "Version"
+          },
+          "flavor": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Flavor",
+            "default": "Klassik"
           },
           "product_id": {
             "type": "string",
@@ -18430,6 +18451,17 @@
           "revenue": {
             "type": "integer",
             "title": "Revenue"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
           }
         },
         "additionalProperties": false,
@@ -18697,6 +18729,18 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "order_surcharge": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Surcharge",
+            "default": 0
           },
           "number": {
             "type": "string",
@@ -19598,6 +19642,11 @@
       },
       "PricedItem": {
         "properties": {
+          "flavor": {
+            "type": "string",
+            "title": "Flavor",
+            "default": "Klassik"
+          },
           "product_id": {
             "type": "string",
             "title": "Product Id"
@@ -19706,13 +19755,27 @@
               3
             ]
           },
+          "flavors": {
+            "items": {
+              "type": "string",
+              "maxLength": 80,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Flavors",
+            "default": [
+              "Klassik"
+            ]
+          },
           "variants": {
             "items": {
               "$ref": "#/components/schemas/VariantIn"
             },
             "type": "array",
-            "maxItems": 3,
-            "minItems": 1,
+            "maxItems": 4,
+            "minItems": 0,
             "title": "Variants"
           }
         },
@@ -19795,13 +19858,27 @@
               3
             ]
           },
+          "flavors": {
+            "items": {
+              "type": "string",
+              "maxLength": 80,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Flavors",
+            "default": [
+              "Klassik"
+            ]
+          },
           "variants": {
             "items": {
               "$ref": "#/components/schemas/VariantIn"
             },
             "type": "array",
-            "maxItems": 3,
-            "minItems": 1,
+            "maxItems": 4,
+            "minItems": 0,
             "title": "Variants"
           },
           "image_url": {
@@ -19890,13 +19967,27 @@
               3
             ]
           },
+          "flavors": {
+            "items": {
+              "type": "string",
+              "maxLength": 80,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Flavors",
+            "default": [
+              "Klassik"
+            ]
+          },
           "variants": {
             "items": {
               "$ref": "#/components/schemas/VariantIn"
             },
             "type": "array",
-            "maxItems": 3,
-            "minItems": 1,
+            "maxItems": 4,
+            "minItems": 0,
             "title": "Variants"
           }
         },
@@ -20122,6 +20213,11 @@
       },
       "Quote": {
         "properties": {
+          "order_surcharge": {
+            "type": "integer",
+            "title": "Order Surcharge",
+            "default": 10000
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/PricedItem"
@@ -20481,6 +20577,50 @@
           "unpaid": {
             "type": "integer",
             "title": "Unpaid"
+          },
+          "paid_orders": {
+            "type": "integer",
+            "title": "Paid Orders",
+            "default": 0
+          },
+          "average_order_value": {
+            "type": "integer",
+            "title": "Average Order Value",
+            "default": 0
+          },
+          "active_customers": {
+            "type": "integer",
+            "title": "Active Customers",
+            "default": 0
+          },
+          "discount_total": {
+            "type": "integer",
+            "title": "Discount Total",
+            "default": 0
+          },
+          "bonus_spent_total": {
+            "type": "integer",
+            "title": "Bonus Spent Total",
+            "default": 0
+          },
+          "order_surcharge_total": {
+            "type": "integer",
+            "title": "Order Surcharge Total",
+            "default": 0
+          },
+          "order_status_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Order Status Counts"
+          },
+          "payment_method_revenue": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Payment Method Revenue"
           }
         },
         "additionalProperties": false,

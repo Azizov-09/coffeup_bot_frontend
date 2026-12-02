@@ -254,7 +254,9 @@ export function OrderDetailPage() {
                     <div className="line-body">
                       <strong>{line.name}</strong>
                       <p className="text-muted">
-                        {[line.size, line.temperature, line.sugar].filter(Boolean).join(' · ')}
+                        {[line.size, line.flavor, line.temperature, line.sugar]
+                          .filter(Boolean)
+                          .join(' · ')}
                       </p>
                       {line.additions.length > 0 && (
                         <p className="text-muted">Qo'shimchalar: {line.additions.join(', ')}</p>
@@ -317,7 +319,7 @@ export function OrderDetailPage() {
                   <dt>Mahsulotlar summasi</dt>
                   <dd>{formatMoney(order.subtotal)}</dd>
                 </div>
-                {typeof order.orderSurcharge === 'number' && (
+                {typeof order.orderSurcharge === 'number' && order.orderSurcharge > 0 && (
                   <div>
                     <dt>Buyurtma ustamasi</dt>
                     <dd>{formatMoney(order.orderSurcharge)}</dd>

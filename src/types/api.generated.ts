@@ -1793,7 +1793,7 @@ export interface components {
             delivery_radius_km: number;
             /**
              * Delivery Fee
-             * @default 10000
+             * @default 0
              */
             delivery_fee: number;
             /**
@@ -1848,7 +1848,7 @@ export interface components {
             delivery_radius_km: number;
             /**
              * Delivery Fee
-             * @default 10000
+             * @default 0
              */
             delivery_fee: number;
             /**
@@ -1896,7 +1896,7 @@ export interface components {
             delivery_radius_km: number;
             /**
              * Delivery Fee
-             * @default 10000
+             * @default 0
              */
             delivery_fee: number;
             /**
@@ -1942,6 +1942,11 @@ export interface components {
         };
         /** CartItemIn */
         CartItemIn: {
+            /**
+             * Flavor
+             * @default Klassik
+             */
+            flavor: string;
             /** Product Id */
             product_id: string;
             /**
@@ -1979,6 +1984,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Flavor
+             * @default Klassik
+             */
+            flavor: string;
             /** Product Id */
             product_id: string;
             /**
@@ -2009,6 +2019,11 @@ export interface components {
         CartItemPatch: {
             /** Version */
             version: number;
+            /**
+             * Flavor
+             * @default Klassik
+             */
+            flavor: string;
             /** Product Id */
             product_id: string;
             /**
@@ -2227,6 +2242,8 @@ export interface components {
             orders: number;
             /** Revenue */
             revenue: number;
+            /** Quantity */
+            quantity?: number | null;
         };
         /** NearbyBranch */
         NearbyBranch: {
@@ -2340,6 +2357,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Order Surcharge
+             * @default 0
+             */
+            order_surcharge: number | null;
             /** Number */
             number: string;
             /** Customer Id */
@@ -2643,6 +2665,11 @@ export interface components {
         PaymentStatus: "UNPAID" | "PENDING_VERIFICATION" | "PAID" | "REJECTED" | "REFUNDED";
         /** PricedItem */
         PricedItem: {
+            /**
+             * Flavor
+             * @default Klassik
+             */
+            flavor: string;
             /** Product Id */
             product_id: string;
             /** Name */
@@ -2696,6 +2723,13 @@ export interface components {
              *     ]
              */
             sugar_levels: number[];
+            /**
+             * Flavors
+             * @default [
+             *       "Klassik"
+             *     ]
+             */
+            flavors: string[];
             /** Variants */
             variants: components["schemas"]["VariantIn"][];
         };
@@ -2742,6 +2776,13 @@ export interface components {
              *     ]
              */
             sugar_levels: number[];
+            /**
+             * Flavors
+             * @default [
+             *       "Klassik"
+             *     ]
+             */
+            flavors: string[];
             /** Variants */
             variants: components["schemas"]["VariantIn"][];
             /** Image Url */
@@ -2783,6 +2824,13 @@ export interface components {
              *     ]
              */
             sugar_levels: number[];
+            /**
+             * Flavors
+             * @default [
+             *       "Klassik"
+             *     ]
+             */
+            flavors: string[];
             /** Variants */
             variants: components["schemas"]["VariantIn"][];
         };
@@ -2912,6 +2960,11 @@ export interface components {
         };
         /** Quote */
         Quote: {
+            /**
+             * Order Surcharge
+             * @default 10000
+             */
+            order_surcharge: number;
             /** Items */
             items: components["schemas"]["PricedItem"][];
             /** Subtotal */
@@ -3051,6 +3104,44 @@ export interface components {
             refunded: number;
             /** Unpaid */
             unpaid: number;
+            /**
+             * Paid Orders
+             * @default 0
+             */
+            paid_orders: number;
+            /**
+             * Average Order Value
+             * @default 0
+             */
+            average_order_value: number;
+            /**
+             * Active Customers
+             * @default 0
+             */
+            active_customers: number;
+            /**
+             * Discount Total
+             * @default 0
+             */
+            discount_total: number;
+            /**
+             * Bonus Spent Total
+             * @default 0
+             */
+            bonus_spent_total: number;
+            /**
+             * Order Surcharge Total
+             * @default 0
+             */
+            order_surcharge_total: number;
+            /** Order Status Counts */
+            order_status_counts?: {
+                [key: string]: number;
+            };
+            /** Payment Method Revenue */
+            payment_method_revenue?: {
+                [key: string]: number;
+            };
         };
         /** SupportIn */
         SupportIn: {

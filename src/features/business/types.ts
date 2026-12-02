@@ -108,6 +108,7 @@ export interface Product {
   coldAvailable: boolean;
   variants: ProductVariant[];
   sugarLevels: string[];
+  flavors?: string[] | undefined;
   addonIds: string[];
   branchIds: string[];
   version: number;
@@ -123,6 +124,7 @@ export interface ProductInput {
   coldAvailable: boolean;
   variants: ProductVariant[];
   sugarLevels: string[];
+  flavors?: string[] | undefined;
   addonIds: string[];
   branchIds: string[];
   imageFile?: File | null;
@@ -133,6 +135,7 @@ export interface OrderLine {
   name: string;
   quantity: number;
   size: string | null;
+  flavor?: string | null | undefined;
   temperature: string | null;
   sugar: string | null;
   additions: string[];
@@ -466,6 +469,8 @@ export interface ReportsData {
   averageOrderValue: number;
   pendingPaymentsCount: number;
   pendingPaymentsAmount: number;
+  paidOrders?: number | undefined;
+  activeCustomers?: number | undefined;
   refundTotal: number;
   orderSurchargeTotal?: number | null | undefined;
   discountTotal: number;
