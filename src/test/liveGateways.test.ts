@@ -43,6 +43,8 @@ describe('Live OpenAPI v1.1.0 Gateway Adapters', () => {
             active: true,
             marketing_consent: false,
             bonus_balance: 0,
+            telegram_linked: false,
+            telegram_username: null,
           });
         }
         if (url === '/api/v1/auth/me') {
@@ -55,6 +57,8 @@ describe('Live OpenAPI v1.1.0 Gateway Adapters', () => {
             login: 'cust',
             role: 'CUSTOMER',
             active: true,
+            telegram_linked: false,
+            telegram_username: null,
           });
         }
         if (url === '/api/v1/auth/logout') {
@@ -67,6 +71,8 @@ describe('Live OpenAPI v1.1.0 Gateway Adapters', () => {
     const session = await liveAuthGateway.login({ identifier: 'admin', password: 'secret' });
     expect(session.role).toBe('ADMIN');
     expect(session.displayName).toBe('Admin Staff');
+    expect(session.telegramLinked).toBe(false);
+    expect(session.telegramUsername).toBeNull();
     expect(calls).toEqual([
       'GET /api/v1/auth/csrf',
       'POST /api/v1/auth/login',
@@ -279,7 +285,7 @@ describe('Live OpenAPI v1.1.0 Gateway Adapters', () => {
             role: 'WAITER',
             active: true,
             telegram_linked: true,
-            telegram_username: '@ibragimov_kh',
+            telegram_username: '@waiter_verified',
           });
         }
         if (url.startsWith('/api/v1/branches')) {
@@ -462,7 +468,7 @@ describe('Live OpenAPI v1.1.0 Gateway Adapters', () => {
     const waiter = await liveAuthGateway.login({ identifier: 'waiter', password: 'secret' });
     expect(waiter.role).toBe('WAITER');
     expect(waiter.telegramLinked).toBe(true);
-    expect(waiter.telegramUsername).toBe('@ibragimov_kh');
+    expect(waiter.telegramUsername).toBe('@waiter_verified');
 
     const draftProducts = await liveBusinessGateway.products(
       { search: '', categoryId: '', active: 'false', branchId: '' },

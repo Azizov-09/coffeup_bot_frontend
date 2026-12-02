@@ -32,7 +32,6 @@ interface BranchForm {
   active: boolean;
   deliveryEnabled: boolean;
   pickupEnabled: boolean;
-  deliveryFee: number;
   minOrderAmount: number;
 }
 
@@ -46,7 +45,6 @@ const emptyBranch = (): BranchForm => ({
   active: true,
   deliveryEnabled: true,
   pickupEnabled: true,
-  deliveryFee: 0,
   minOrderAmount: 30000,
 });
 
@@ -85,7 +83,7 @@ export function BranchesPage() {
           active: form.active,
           deliveryEnabled: form.deliveryEnabled,
           pickupEnabled: form.pickupEnabled,
-          deliveryFee: form.deliveryFee,
+          deliveryFee: 0,
           minOrderAmount: form.minOrderAmount,
         },
         `branch:save:${editing?.id ?? 'new'}`,
@@ -129,7 +127,6 @@ export function BranchesPage() {
       active: branch.active,
       deliveryEnabled: branch.deliveryEnabled,
       pickupEnabled: branch.pickupEnabled,
-      deliveryFee: branch.deliveryFee,
       minOrderAmount: branch.minOrderAmount,
     });
     setFormError(null);
@@ -160,7 +157,7 @@ export function BranchesPage() {
     <>
       <PageHeader
         title="Filiallar"
-        description="Jamoangiz ishlaydigan manzillar, ish vaqti, yetkazish narxi va xodimlar."
+        description="Jamoangiz ishlaydigan manzillar, ish vaqti va xodimlar."
         action={
           <Button onClick={openCreate} disabled={!gateway.available}>
             <Plus size={17} />
@@ -362,37 +359,26 @@ export function BranchesPage() {
               />
             </Field>
           </div>
-          <div className="form-grid-2">
-            <Field label="Yetkazib berish narxi (UZS)" htmlFor="branch-fee">
-              <input
-                id="branch-fee"
-                type="number"
-                min={0}
-                step={1000}
-                value={form.deliveryFee}
-                onChange={event =>
-                  setForm({
-                    ...form,
-                    deliveryFee: Math.max(0, Math.trunc(Number(event.target.value) || 0)),
-                  })
-                }
-              />
-            </Field>
-            <Field label="Minimal buyurtma summasi (UZS)" htmlFor="branch-min">
-              <input
-                id="branch-min"
-                type="number"
-                min={0}
-                step={1000}
-                value={form.minOrderAmount}
-                onChange={event =>
-                  setForm({
-                    ...form,
-                    minOrderAmount: Math.max(0, Math.trunc(Number(event.target.value) || 0)),
-                  })
-                }
-              />
-            </Field>
+          <Field label="Minimal buyurtma summasi (UZS)" htmlFor="branch-min">
+            <input
+              id="branch-min"
+              type="number"
+              min={0}
+              step={1000}
+              value={form.minOrderAmount}
+              onChange={event =>
+                setForm({
+                  ...form,
+                  minOrderAmount: Math.max(0, Math.trunc(Number(event.target.value) || 0)),
+                })
+              }
+            />
+          </Field>
+          <div className="notice">
+            <span>
+              Yetkazib berish barcha filiallarda <strong>BEPUL (0 UZS)</strong>. Buyurtma boshiga
+              faqat bir marta 10 000 UZS ustama qo'shiladi.
+            </span>
           </div>
           <div className="checkbox-row">
             <Checkbox

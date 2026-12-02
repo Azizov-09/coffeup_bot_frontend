@@ -3194,6 +3194,13 @@ export interface components {
             marketing_consent: boolean;
             /** Bonus Balance */
             bonus_balance: number;
+            /**
+             * Telegram Linked
+             * @default false
+             */
+            telegram_linked: boolean;
+            /** Telegram Username */
+            telegram_username?: string | null;
         };
         /** VariantIn */
         VariantIn: {

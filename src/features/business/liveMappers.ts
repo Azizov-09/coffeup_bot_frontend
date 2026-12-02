@@ -215,8 +215,8 @@ export const userOutSchema = z.object({
   active: z.boolean(),
   marketing_consent: z.boolean().optional().default(false),
   bonus_balance: z.number().int().optional().default(0),
-  telegram_linked: z.boolean().optional(),
-  telegram_username: z.string().nullable().optional(),
+  telegram_linked: z.boolean().optional().default(false),
+  telegram_username: z.string().nullable().optional().default(null),
 });
 
 export const promoOutSchema = z.object({

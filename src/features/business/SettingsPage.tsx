@@ -74,8 +74,8 @@ function BusinessSettingsTab() {
     >
       <div className="panel-heading">
         <div>
-          <h2>Biznes, brend, aloqa va yetkazib berish</h2>
-          <p>Asosiy korporativ rekvizitlar va standart yetkazish parametrlari</p>
+          <h2>Biznes, brend va aloqa</h2>
+          <p>Asosiy korporativ rekvizitlar va xizmat ko'rsatish parametrlari</p>
         </div>
       </div>
 
@@ -122,22 +122,7 @@ function BusinessSettingsTab() {
         />
       </Field>
 
-      <div className="form-grid-3">
-        <Field label="Standart yetkazish narxi (UZS)" htmlFor="set-fee">
-          <input
-            id="set-fee"
-            type="number"
-            min={0}
-            step={1000}
-            value={form.defaultDeliveryFee}
-            onChange={event =>
-              setDraft({
-                ...form,
-                defaultDeliveryFee: Math.max(0, Math.trunc(Number(event.target.value) || 0)),
-              })
-            }
-          />
-        </Field>
+      <div className="form-grid-2">
         <Field label="Minimal buyurtma (UZS)" htmlFor="set-min">
           <input
             id="set-min"
@@ -168,6 +153,12 @@ function BusinessSettingsTab() {
             }
           />
         </Field>
+      </div>
+      <div className="notice">
+        <span>
+          Yetkazib berish barcha buyurtmalarda <strong>BEPUL (0 UZS)</strong>. Buyurtma boshiga bir
+          marta 10 000 UZS ustama qo'shiladi.
+        </span>
       </div>
 
       <Checkbox

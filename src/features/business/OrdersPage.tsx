@@ -28,15 +28,23 @@ import { useNotify } from '../../components/toastContext';
 import { queryKeys } from '../../lib/query';
 import { errorMessage, finishLogicalOperation } from '../../lib/http';
 import { OrderTable } from './OrderTable';
-import type { ManualOrderItemInput, ProductSize } from './types';
+import type { ManualOrderItemInput, Product, ProductSize } from './types';
 
-function createEmptyItem(productId = ''): ManualOrderItemInput {
+function createEmptyItem(product?: Product): ManualOrderItemInput {
+  const size = product?.variants.find(v => v.enabled)?.size ?? 'M';
+  const temperature = product
+    ? product.hotAvailable
+      ? 'HOT'
+      : product.coldAvailable
+        ? 'COLD'
+        : 'HOT'
+    : 'HOT';
   return {
-    productId,
-    size: 'M',
+    productId: product?.id ?? '',
+    size,
     quantity: 1,
-    temperature: 'HOT',
-    sugar: '50%',
+    temperature,
+    sugar: product?.sugarLevels[0] ?? '0',
     addonIds: [],
     instructions: null,
   };
@@ -180,6 +188,11 @@ export function OrdersPage() {
     }
   }
 
+  const activeBranches = (branchesQuery.data ?? []).filter(item => !item.archived);
+  const activeProducts = (productsQuery.data ?? []).filter(
+    item => !item.archived && item.active && item.variants.some(v => v.enabled),
+  );
+
   function openCreateDialog() {
     setManualBranch(session?.branchId ?? branchesQuery.data?.[0]?.id ?? '');
     setCustomerName('');
@@ -188,7 +201,7 @@ export function OrdersPage() {
     setManualMethod('CASH');
     setAddress('');
     setInstructions('');
-    setItems([createEmptyItem(productsQuery.data?.[0]?.id ?? '')]);
+    setItems([createEmptyItem(activeProducts[0])]);
     setFormError(null);
     setCreateOpen(true);
   }
@@ -214,9 +227,6 @@ export function OrdersPage() {
     setFormError(null);
     createMutation.mutate();
   }
-
-  const activeBranches = (branchesQuery.data ?? []).filter(item => !item.archived);
-  const activeProducts = (productsQuery.data ?? []).filter(item => !item.archived && item.active);
 
   return (
     <>
@@ -386,7 +396,8 @@ export function OrdersPage() {
         <form onSubmit={submitManualOrder} noValidate>
           <div className="notice">
             <span>
-              Yakuniy summa, chegirma va yetkazib berish narxi server tomonidan hisoblanadi.
+              Yetkazib berish BEPUL (0 UZS), buyurtma boshiga bir marta 10 000 UZS ustama qo'shiladi;
+              yakuniy summa va chegirmalar server tomonidan hisoblanadi.
             </span>
           </div>
           <div className="form-grid-2">
@@ -465,86 +476,106 @@ export function OrdersPage() {
               <Button
                 variant="secondary"
                 onClick={() =>
-                  setItems(current => [...current, createEmptyItem(activeProducts[0]?.id ?? '')])
+                  setItems(current => [...current, createEmptyItem(activeProducts[0])])
                 }
               >
                 <Plus size={15} />
                 Qator qo'shish
               </Button>
             </div>
-            {items.map((item, idx) => (
-              <div className="order-item-row" key={idx}>
-                <select
-                  aria-label={`Mahsulot ${idx + 1}`}
-                  value={item.productId}
-                  onChange={event => {
-                    const next = [...items];
-                    next[idx] = { ...item, productId: event.target.value };
-                    setItems(next);
-                  }}
-                >
-                  <option value="">Mahsulot tanlang</option>
-                  {activeProducts.map(prod => (
-                    <option key={prod.id} value={prod.id}>
-                      {prod.name}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  aria-label={`O'lcham ${idx + 1}`}
-                  value={item.size}
-                  onChange={event => {
-                    const next = [...items];
-                    next[idx] = { ...item, size: event.target.value as ProductSize };
-                    setItems(next);
-                  }}
-                >
-                  <option value="S">S</option>
-                  <option value="M">M</option>
-                  <option value="L">L</option>
-                </select>
-                <select
-                  aria-label={`Harorat ${idx + 1}`}
-                  value={item.temperature ?? 'HOT'}
-                  onChange={event => {
-                    const next = [...items];
-                    next[idx] = {
-                      ...item,
-                      temperature: event.target.value as 'HOT' | 'COLD',
-                    };
-                    setItems(next);
-                  }}
-                >
-                  <option value="HOT">Issiq</option>
-                  <option value="COLD">Sovuq</option>
-                </select>
-                <input
-                  type="number"
-                  min={1}
-                  max={50}
-                  aria-label={`Soni ${idx + 1}`}
-                  value={item.quantity}
-                  onChange={event => {
-                    const next = [...items];
-                    next[idx] = {
-                      ...item,
-                      quantity: Math.max(1, Math.trunc(Number(event.target.value) || 1)),
-                    };
-                    setItems(next);
-                  }}
-                />
-                {items.length > 1 && (
-                  <button
-                    type="button"
-                    className="icon-button"
-                    aria-label="Qatorni o'chirish"
-                    onClick={() => setItems(current => current.filter((_, i) => i !== idx))}
+            {items.map((item, idx) => {
+              const selectedProd = activeProducts.find(p => p.id === item.productId);
+              const enabledSizes = selectedProd
+                ? selectedProd.variants.filter(v => v.enabled).map(v => v.size)
+                : (['S', 'M', 'L'] as ProductSize[]);
+              const availableTemps: ('HOT' | 'COLD')[] = selectedProd
+                ? [
+                    ...(selectedProd.hotAvailable ? (['HOT'] as const) : []),
+                    ...(selectedProd.coldAvailable ? (['COLD'] as const) : []),
+                  ]
+                : ['HOT', 'COLD'];
+              return (
+                <div className="order-item-row" key={idx}>
+                  <select
+                    aria-label={`Mahsulot ${idx + 1}`}
+                    value={item.productId}
+                    onChange={event => {
+                      const nextProd = activeProducts.find(p => p.id === event.target.value);
+                      const next = [...items];
+                      next[idx] = nextProd
+                        ? { ...createEmptyItem(nextProd), quantity: item.quantity }
+                        : { ...item, productId: event.target.value };
+                      setItems(next);
+                    }}
                   >
-                    <Trash2 size={16} />
-                  </button>
-                )}
-              </div>
-            ))}
+                    <option value="">Mahsulot tanlang</option>
+                    {activeProducts.map(prod => (
+                      <option key={prod.id} value={prod.id}>
+                        {prod.name}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label={`O'lcham ${idx + 1}`}
+                    value={item.size}
+                    onChange={event => {
+                      const next = [...items];
+                      next[idx] = { ...item, size: event.target.value as ProductSize };
+                      setItems(next);
+                    }}
+                  >
+                    {enabledSizes.map(size => (
+                      <option key={size} value={size}>
+                        {size}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label={`Harorat ${idx + 1}`}
+                    value={item.temperature ?? 'HOT'}
+                    onChange={event => {
+                      const next = [...items];
+                      next[idx] = {
+                        ...item,
+                        temperature: event.target.value as 'HOT' | 'COLD',
+                      };
+                      setItems(next);
+                    }}
+                  >
+                    {availableTemps.map(temp => (
+                      <option key={temp} value={temp}>
+                        {temp === 'HOT' ? 'Issiq' : 'Sovuq'}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="number"
+                    min={1}
+                    max={50}
+                    aria-label={`Soni ${idx + 1}`}
+                    value={item.quantity}
+                    onChange={event => {
+                      const next = [...items];
+                      next[idx] = {
+                        ...item,
+                        quantity: Math.max(1, Math.trunc(Number(event.target.value) || 1)),
+                      };
+                      setItems(next);
+                    }}
+                  />
+                  {items.length > 1 && (
+                    <button
+                      type="button"
+                      className="icon-button"
+                      aria-label="Qatorni o'chirish"
+                      onClick={() => setItems(current => current.filter((_, i) => i !== idx))}
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
           </div>
           <Field label="Maxsus izoh" htmlFor="manual-instructions">
             <textarea

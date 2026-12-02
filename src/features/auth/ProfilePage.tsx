@@ -134,28 +134,27 @@ export function ProfilePage() {
               <p>Xodim hisobi va Telegram administrator bog'lanishi.</p>
             </div>
             {auth.session?.telegramLinked === true ? (
-              <span className="status-badge status-success">Ulangan</span>
-            ) : auth.session?.telegramLinked === false ? (
-              <span className="status-badge status-warning">Ulanmagan</span>
+              <span className="status-badge status-success">Telegram ulangan</span>
             ) : (
-              <span className="status-badge status-muted">API holati mavjud emas</span>
+              <span className="status-badge status-muted">Telegram ulanmagan</span>
             )}
           </div>
           <dl>
-            <dt>Asosiy administrator</dt>
-            <dd>@ibragimov_kh</dd>
-            {auth.session?.telegramUsername && (
+            <dt>Ulanish holati</dt>
+            <dd>
+              {auth.session?.telegramLinked === true ? 'Telegram ulangan' : 'Telegram ulanmagan'}
+            </dd>
+            {auth.session?.telegramLinked === true && (
               <>
                 <dt>Ulangan Telegram hisobi</dt>
-                <dd>{auth.session.telegramUsername}</dd>
+                <dd>{auth.session.telegramUsername || 'Tasdiqlangan Telegram ID'}</dd>
               </>
             )}
           </dl>
-          {auth.session?.telegramLinked === undefined && (
+          {auth.session?.telegramLinked !== true && (
             <p className="text-muted">
-              OpenAPI v1.1.0 shartnomasi /api/v1/auth/me javobida Telegram ulanish holati yoki
-              bog'lash endpointlarini qaytarmaydi. Rollarga ruxsat faqat backend autentifikatsiyasi
-              orqali tekshiriladi.
+              Telegram administrator hisobi faqat server CLI orqali yaratilgan bir martalik xavfsiz
+              havola bilan bog'lanadi; tasdiqlanmagan username avtomatik ulanmaydi.
             </p>
           )}
         </section>

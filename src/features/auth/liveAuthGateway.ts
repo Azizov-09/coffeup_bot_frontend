@@ -4,10 +4,7 @@ import { clearCsrfToken, ensureCsrfToken, refreshCsrfToken } from '../../lib/csr
 import type { AuthGateway, LoginValues, Session } from './model';
 import type { components } from '../../types/api.generated';
 
-type UserOut = components['schemas']['UserOut'] & {
-  telegram_linked?: boolean | undefined;
-  telegram_username?: string | null | undefined;
-};
+type UserOut = components['schemas']['UserOut'];
 
 const userOutSchema = z.object({
   id: z.string(),
@@ -20,8 +17,8 @@ const userOutSchema = z.object({
   active: z.boolean(),
   marketing_consent: z.boolean().optional().default(false),
   bonus_balance: z.number().int().optional().default(0),
-  telegram_linked: z.boolean().optional(),
-  telegram_username: z.string().nullable().optional(),
+  telegram_linked: z.boolean().optional().default(false),
+  telegram_username: z.string().nullable().optional().default(null),
 });
 
 function toStaffSession(user: UserOut, csrfToken?: string): Session {

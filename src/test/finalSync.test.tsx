@@ -10,9 +10,11 @@ import { ProfilePage } from '../features/auth/ProfilePage';
 import { BusinessProvider } from '../features/business/BusinessProvider';
 import { BranchesPage } from '../features/business/BranchesPage';
 import { OrderDetailPage } from '../features/business/OrderDetailPage';
+import { OrdersPage } from '../features/business/OrdersPage';
 import { PaymentsPage } from '../features/business/PaymentsPage';
 import { ProductsPage } from '../features/business/ProductsPage';
 import { ReportsPage } from '../features/business/ReportsPage';
+import { SettingsPage } from '../features/business/SettingsPage';
 import {
   businessGateway,
   type Branch,
@@ -491,21 +493,130 @@ describe('Final backend sync features', () => {
     expect(screen.getByText(/120\s*000/)).toBeInTheDocument();
   });
 
-  it('displays Telegram linking status when returned by backend and honest contract note when omitted', async () => {
-    const first = renderWithProviders(<ProfilePage />);
+  it('displays actual Telegram linking status without hardcoding an administrator handle', async () => {
+    const first = renderWithProviders(<ProfilePage />, {
+      sessionOverrides: {
+        telegramLinked: false,
+        telegramUsername: null,
+      },
+    });
     expect(await screen.findByText('Telegram integratsiyasi')).toBeInTheDocument();
-    expect(screen.getByText('API holati mavjud emas')).toBeInTheDocument();
-    expect(screen.getByText('@ibragimov_kh')).toBeInTheDocument();
+    expect(screen.getAllByText('Telegram ulanmagan').length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText('@ibragimov_kh')).not.toBeInTheDocument();
     first.unmount();
 
     renderWithProviders(<ProfilePage />, {
       sessionOverrides: {
         telegramLinked: true,
-        telegramUsername: '@ibragimov_kh',
+        telegramUsername: '@verified_owner',
       },
     });
 
-    expect(await screen.findByText('Ulangan')).toBeInTheDocument();
-    expect(screen.getAllByText('@ibragimov_kh').length).toBeGreaterThanOrEqual(1);
+    expect((await screen.findAllByText('Telegram ulangan')).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('@verified_owner')).toBeInTheDocument();
+  });
+
+  it('removes conflicting delivery pricing inputs on BranchesPage and SettingsPage', async () => {
+    const branchUi = renderWithProviders(<BranchesPage />);
+    expect(await screen.findByRole('heading', { name: 'Filiallar' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Yangi filial' }));
+    expect(screen.queryByLabelText(/Yetkazib berish narxi/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/BEPUL \(0 UZS\)/)).toBeInTheDocument();
+    branchUi.unmount();
+
+    const settingsUi = renderWithProviders(<SettingsPage />, {
+      business: {
+        businessSettings: async () => ({
+          businessName: 'COFFEEUP.UZ',
+          brandTagline: 'Har kuni',
+          supportPhone: '+998901234567',
+          supportEmail: 'info@coffeeup.uz',
+          address: 'Toshkent',
+          deliveryEnabled: true,
+          defaultDeliveryFee: 0,
+          defaultMinOrder: 0,
+          prepTimeMinutes: 10,
+          version: 1,
+        }),
+      },
+    });
+    expect(await screen.findByLabelText('Minimal buyurtma (UZS)')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Standart yetkazish narxi/i)).not.toBeInTheDocument();
+    expect(settingsUi.container.textContent).toContain('BEPUL (0 UZS)');
+    settingsUi.unmount();
+  });
+
+  it('excludes archived and draft products from manual order creation and matches cold-only temperatures', async () => {
+    const catalog: Product[] = [
+      {
+        id: 'archived-demo',
+        name: 'Legacy Demo Coffee',
+        description: '',
+        categoryId: 'c-1',
+        categoryName: 'Kofe',
+        imageUrl: null,
+        active: false,
+        archived: true,
+        hotAvailable: true,
+        coldAvailable: false,
+        variants: [{ size: 'M', enabled: true, price: 22000 }],
+        sugarLevels: ['0'],
+        addonIds: [],
+        branchIds: [],
+        version: 1,
+      },
+      {
+        id: 'draft-latte',
+        name: 'Draft Latte',
+        description: '',
+        categoryId: 'c-1',
+        categoryName: 'Kofe',
+        imageUrl: null,
+        active: true,
+        archived: false,
+        hotAvailable: true,
+        coldAvailable: false,
+        variants: [],
+        sugarLevels: ['0'],
+        addonIds: [],
+        branchIds: [],
+        version: 1,
+      },
+      {
+        id: 'real-iced-latte',
+        name: 'Ays latte',
+        description: '',
+        categoryId: 'c-2',
+        categoryName: 'Muzli kofelar',
+        imageUrl: null,
+        active: true,
+        archived: false,
+        hotAvailable: false,
+        coldAvailable: true,
+        variants: [{ size: 'M', enabled: true, price: 25000 }],
+        sugarLevels: ['0'],
+        addonIds: [],
+        branchIds: [],
+        version: 1,
+      },
+    ];
+
+    renderWithProviders(<OrdersPage />, {
+      business: {
+        products: async () => catalog,
+        branches: async () => [],
+        orders: async () => ({ items: [], page: 1, pages: 1, total: 0 }),
+      },
+    });
+
+    fireEvent.click(await screen.findByRole('button', { name: "Qo'lda buyurtma" }));
+    expect(await screen.findByRole('option', { name: 'Ays latte' })).toBeInTheDocument();
+    const productSelect = screen.getByLabelText('Mahsulot 1');
+    expect(productSelect.textContent).not.toContain('Legacy Demo Coffee');
+    expect(productSelect.textContent).not.toContain('Draft Latte');
+
+    fireEvent.change(productSelect, { target: { value: 'real-iced-latte' } });
+    const tempSelect = screen.getByLabelText('Harorat 1') as HTMLSelectElement;
+    expect(tempSelect.value).toBe('COLD');
   });
 });

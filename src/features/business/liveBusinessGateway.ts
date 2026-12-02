@@ -271,7 +271,7 @@ export const liveBusinessGateway: BusinessGateway = {
       phone: input.phone,
       opens_at: hours.opens_at,
       closes_at: hours.closes_at,
-      delivery_fee: input.deliveryFee,
+      delivery_fee: 0,
       minimum_order: input.minOrderAmount,
       active: input.active,
       ...(input.id ? { version: input.version ?? 1 } : {}),
