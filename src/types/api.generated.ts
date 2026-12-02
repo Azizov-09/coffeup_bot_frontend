@@ -82,7 +82,7 @@ export interface paths {
         };
         /**
          * Auth Me
-         * @description Allowed roles: CUSTOMER, ADMIN, OPERATOR, BARISTA. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
+         * @description Allowed roles: CUSTOMER, ADMIN, OPERATOR, BARISTA, WAITER. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
          */
         get: operations["auth_me"];
         put?: never;
@@ -104,7 +104,7 @@ export interface paths {
         put?: never;
         /**
          * Auth Logout
-         * @description Allowed roles: CUSTOMER, ADMIN, OPERATOR, BARISTA. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
+         * @description Allowed roles: CUSTOMER, ADMIN, OPERATOR, BARISTA, WAITER. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
          */
         post: operations["auth_logout"];
         delete?: never;
@@ -124,7 +124,7 @@ export interface paths {
         put?: never;
         /**
          * Auth Password
-         * @description Allowed roles: CUSTOMER, ADMIN, OPERATOR, BARISTA. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
+         * @description Allowed roles: CUSTOMER, ADMIN, OPERATOR, BARISTA, WAITER. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
          */
         post: operations["auth_password"];
         delete?: never;
@@ -454,7 +454,7 @@ export interface paths {
         };
         /**
          * Cart Get
-         * @description Allowed roles: CUSTOMER, ADMIN, OPERATOR. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
+         * @description Allowed roles: CUSTOMER, ADMIN, OPERATOR, WAITER. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
          */
         get: operations["cart_get"];
         put?: never;
@@ -476,7 +476,7 @@ export interface paths {
         put?: never;
         /**
          * Cart Add
-         * @description Allowed roles: CUSTOMER, ADMIN, OPERATOR. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
+         * @description Allowed roles: CUSTOMER, ADMIN, OPERATOR, WAITER. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
          */
         post: operations["cart_add"];
         delete?: never;
@@ -497,14 +497,14 @@ export interface paths {
         post?: never;
         /**
          * Cart Remove
-         * @description Allowed roles: CUSTOMER, ADMIN, OPERATOR. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
+         * @description Allowed roles: CUSTOMER, ADMIN, OPERATOR, WAITER. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
          */
         delete: operations["cart_remove"];
         options?: never;
         head?: never;
         /**
          * Cart Update
-         * @description Allowed roles: CUSTOMER, ADMIN, OPERATOR. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
+         * @description Allowed roles: CUSTOMER, ADMIN, OPERATOR, WAITER. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
          */
         patch: operations["cart_update"];
         trace?: never;
@@ -518,13 +518,13 @@ export interface paths {
         };
         /**
          * Addresses List
-         * @description Allowed roles: CUSTOMER, ADMIN, OPERATOR. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
+         * @description Allowed roles: CUSTOMER, ADMIN, OPERATOR, WAITER. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
          */
         get: operations["addresses_list"];
         put?: never;
         /**
          * Addresses Create
-         * @description Allowed roles: CUSTOMER, ADMIN, OPERATOR. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
+         * @description Allowed roles: CUSTOMER, ADMIN, OPERATOR, WAITER. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
          */
         post: operations["addresses_create"];
         delete?: never;
@@ -545,7 +545,7 @@ export interface paths {
         post?: never;
         /**
          * Addresses Remove
-         * @description Allowed roles: CUSTOMER, ADMIN, OPERATOR. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
+         * @description Allowed roles: CUSTOMER, ADMIN, OPERATOR, WAITER. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
          */
         delete: operations["addresses_remove"];
         options?: never;
@@ -564,7 +564,7 @@ export interface paths {
         put?: never;
         /**
          * Orders Quote
-         * @description Allowed roles: CUSTOMER, ADMIN, OPERATOR. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
+         * @description Allowed roles: CUSTOMER, ADMIN, OPERATOR, WAITER. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
          */
         post: operations["orders_quote"];
         delete?: never;
@@ -582,13 +582,13 @@ export interface paths {
         };
         /**
          * Orders List
-         * @description Allowed roles: ADMIN, OPERATOR, BARISTA, CUSTOMER. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
+         * @description Allowed roles: ADMIN, OPERATOR, BARISTA, WAITER, CUSTOMER. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
          */
         get: operations["orders_list"];
         put?: never;
         /**
          * Orders Create
-         * @description Allowed roles: CUSTOMER, ADMIN, OPERATOR. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
+         * @description Allowed roles: CUSTOMER, ADMIN, OPERATOR, WAITER. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
          */
         post: operations["orders_create"];
         delete?: never;
@@ -606,7 +606,7 @@ export interface paths {
         };
         /**
          * Orders Get
-         * @description Allowed roles: ADMIN, OPERATOR, BARISTA, CUSTOMER. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
+         * @description Allowed roles: ADMIN, OPERATOR, BARISTA, WAITER, CUSTOMER. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
          */
         get: operations["orders_get"];
         put?: never;
@@ -632,7 +632,7 @@ export interface paths {
         put?: never;
         /**
          * Orders Accept
-         * @description Allowed roles: ADMIN, OPERATOR. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
+         * @description Allowed roles: ADMIN, OPERATOR, WAITER. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
          */
         post: operations["orders_accept"];
         delete?: never;
@@ -692,7 +692,7 @@ export interface paths {
         put?: never;
         /**
          * Orders Dispatch
-         * @description Allowed roles: ADMIN, OPERATOR. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
+         * @description Allowed roles: ADMIN, OPERATOR, WAITER. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
          */
         post: operations["orders_dispatch"];
         delete?: never;
@@ -712,7 +712,7 @@ export interface paths {
         put?: never;
         /**
          * Orders Complete
-         * @description Allowed roles: ADMIN, OPERATOR. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
+         * @description Allowed roles: ADMIN, OPERATOR, WAITER. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
          */
         post: operations["orders_complete"];
         delete?: never;
@@ -732,7 +732,7 @@ export interface paths {
         put?: never;
         /**
          * Orders Cancel
-         * @description Allowed roles: ADMIN, OPERATOR, CUSTOMER. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
+         * @description Allowed roles: ADMIN, OPERATOR, WAITER, CUSTOMER. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
          */
         post: operations["orders_cancel"];
         delete?: never;
@@ -750,7 +750,7 @@ export interface paths {
         };
         /**
          * Orders History
-         * @description Allowed roles: ADMIN, OPERATOR, BARISTA, CUSTOMER. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
+         * @description Allowed roles: ADMIN, OPERATOR, BARISTA, WAITER, CUSTOMER. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
          */
         get: operations["orders_history"];
         put?: never;
@@ -772,7 +772,7 @@ export interface paths {
         put?: never;
         /**
          * Orders Repeat
-         * @description Allowed roles: CUSTOMER, ADMIN, OPERATOR. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
+         * @description Allowed roles: CUSTOMER, ADMIN, OPERATOR, WAITER. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
          */
         post: operations["orders_repeat"];
         delete?: never;
@@ -1054,7 +1054,7 @@ export interface paths {
         };
         /**
          * Customers List
-         * @description Allowed roles: ADMIN, OPERATOR. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
+         * @description Allowed roles: ADMIN, OPERATOR, WAITER. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
          */
         get: operations["customers_list"];
         put?: never;
@@ -1074,7 +1074,7 @@ export interface paths {
         };
         /**
          * Customers Get
-         * @description Allowed roles: ADMIN, OPERATOR. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
+         * @description Allowed roles: ADMIN, OPERATOR, WAITER. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
          */
         get: operations["customers_get"];
         put?: never;
@@ -1098,7 +1098,7 @@ export interface paths {
         };
         /**
          * Customers Orders
-         * @description Allowed roles: ADMIN, OPERATOR. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
+         * @description Allowed roles: ADMIN, OPERATOR, WAITER. Branch and object ownership restrictions apply. State-changing requests require X-CSRF-Token.
          */
         get: operations["customers_orders"];
         put?: never;
@@ -2161,7 +2161,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "ADMIN" | "OPERATOR" | "BARISTA";
+            role: "ADMIN" | "OPERATOR" | "BARISTA" | "WAITER";
             /** Branch Ids */
             branch_ids?: string[];
         };
@@ -2175,7 +2175,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "ADMIN" | "OPERATOR" | "BARISTA";
+            role: "ADMIN" | "OPERATOR" | "BARISTA" | "WAITER";
             /** Branch Ids */
             branch_ids?: string[];
         };
@@ -3020,7 +3020,7 @@ export interface components {
          * Role
          * @enum {string}
          */
-        Role: "CUSTOMER" | "ADMIN" | "OPERATOR" | "BARISTA";
+        Role: "CUSTOMER" | "ADMIN" | "OPERATOR" | "BARISTA" | "WAITER";
         /** SettingsOut */
         SettingsOut: {
             /** Version */

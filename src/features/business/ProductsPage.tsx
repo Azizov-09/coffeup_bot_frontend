@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, Edit3, Plus } from 'lucide-react';
+import { Archive, CheckCircle2, Edit3, Plus } from 'lucide-react';
 import {
   BranchFilter,
   Button,
@@ -32,6 +32,26 @@ const sugarLevelLabels: Record<string, string> = {
   '3': '3 qoshiq',
 };
 const sizes: ProductSize[] = ['S', 'M', 'L'];
+
+function hasConfirmedPrices(variants: ProductVariant[]): boolean {
+  const enabled = variants.filter(item => item.enabled);
+  return (
+    enabled.length > 0 &&
+    enabled.every(item => Number.isSafeInteger(item.price) && item.price > 0)
+  );
+}
+
+function formatVariantSummary(variants: ProductVariant[]): string {
+  const enabled = variants.filter(item => item.enabled);
+  if (!enabled.length) return 'Narx tasdiqlanmagan (qoralama)';
+  return enabled
+    .map(item =>
+      item.price > 0
+        ? `${item.size}: ${formatMoney(item.price)}`
+        : `${item.size}: Narx tasdiqlanmagan`,
+    )
+    .join(' · ');
+}
 
 interface FormState {
   name: string;
@@ -89,6 +109,7 @@ export function ProductsPage() {
     queryFn: ({ signal }) =>
       gateway.products({ search, categoryId, active: activeFilter, branchId }, signal),
     enabled: gateway.available,
+    refetchInterval: 30000,
   });
 
   const categoriesQuery = useQuery({
@@ -149,6 +170,33 @@ export function ProductsPage() {
       finishLogicalOperation(`product:archive:${product.id}`);
       await client.invalidateQueries({ queryKey: ['products'] });
       notify('Mahsulot arxivlandi.');
+    },
+    onError: failure => notify(errorMessage(failure), 'error'),
+  });
+
+  const activateMutation = useMutation({
+    mutationFn: (product: Product) =>
+      gateway.saveProduct(
+        {
+          id: product.id,
+          version: product.version,
+          name: product.name,
+          categoryId: product.categoryId,
+          description: product.description,
+          hotAvailable: product.hotAvailable,
+          coldAvailable: product.coldAvailable,
+          variants: product.variants,
+          sugarLevels: product.sugarLevels,
+          addonIds: product.addonIds,
+          branchIds: product.branchIds,
+          active: true,
+        },
+        `product:activate:${product.id}`,
+      ),
+    onSuccess: async (_, product) => {
+      finishLogicalOperation(`product:activate:${product.id}`);
+      await client.invalidateQueries({ queryKey: ['products'] });
+      notify('Mahsulot sotuvga faollashtirildi.');
     },
     onError: failure => notify(errorMessage(failure), 'error'),
   });
@@ -331,11 +379,7 @@ export function ProductsPage() {
               {
                 key: 'variants',
                 title: "O'LCHAM VA NARXLAR",
-                render: row =>
-                  row.variants
-                    .filter(item => item.enabled)
-                    .map(item => `${item.size}: ${formatMoney(item.price)}`)
-                    .join(' · ') || '—',
+                render: row => formatVariantSummary(row.variants),
               },
               {
                 key: 'temp',
@@ -353,7 +397,15 @@ export function ProductsPage() {
               {
                 key: 'status',
                 title: 'HOLAT',
-                render: row => <ActiveBadge active={row.active} archived={row.archived} />,
+                render: row =>
+                  hasConfirmedPrices(row.variants) ? (
+                    <ActiveBadge active={row.active} archived={row.archived} />
+                  ) : (
+                    <div className="button-row">
+                      <span className="status-badge status-warning">Qoralama</span>
+                      <ActiveBadge active={row.active} archived={row.archived} />
+                    </div>
+                  ),
               },
               {
                 key: 'actions',
@@ -364,6 +416,16 @@ export function ProductsPage() {
                       <Edit3 size={15} />
                       Tahrirlash
                     </Button>
+                    {!row.active && hasConfirmedPrices(row.variants) && (
+                      <Button
+                        variant="primary"
+                        loading={activateMutation.isPending}
+                        onClick={() => activateMutation.mutate(row)}
+                      >
+                        <CheckCircle2 size={15} />
+                        Faollashtirish
+                      </Button>
+                    )}
                     {!row.archived && (
                       <Button variant="ghost" onClick={() => setArchiveTarget(row)}>
                         <Archive size={15} />
@@ -378,19 +440,27 @@ export function ProductsPage() {
               <>
                 <div className="card-row">
                   <strong>{row.name}</strong>
-                  <ActiveBadge active={row.active} archived={row.archived} />
+                  {hasConfirmedPrices(row.variants) ? (
+                    <ActiveBadge active={row.active} archived={row.archived} />
+                  ) : (
+                    <span className="status-badge status-warning">Qoralama</span>
+                  )}
                 </div>
                 <p className="text-muted">{row.categoryName}</p>
-                <p>
-                  {row.variants
-                    .filter(item => item.enabled)
-                    .map(item => `${item.size}: ${formatMoney(item.price)}`)
-                    .join(' · ')}
-                </p>
+                <p>{formatVariantSummary(row.variants)}</p>
                 <div className="button-row">
                   <Button variant="secondary" onClick={() => openEdit(row)}>
                     Tahrirlash
                   </Button>
+                  {!row.active && hasConfirmedPrices(row.variants) && (
+                    <Button
+                      variant="primary"
+                      loading={activateMutation.isPending}
+                      onClick={() => activateMutation.mutate(row)}
+                    >
+                      Faollashtirish
+                    </Button>
+                  )}
                   {!row.archived && (
                     <Button variant="ghost" onClick={() => setArchiveTarget(row)}>
                       Arxivlash

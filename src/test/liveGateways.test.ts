@@ -11,7 +11,7 @@ function jsonResponse(data: unknown, status = 200) {
   });
 }
 
-describe('Live OpenAPI v1.0.0 Gateway Adapters', () => {
+describe('Live OpenAPI v1.1.0 Gateway Adapters', () => {
   beforeEach(() => {
     clearCsrfToken();
     clearRequestState();
@@ -256,5 +256,224 @@ describe('Live OpenAPI v1.0.0 Gateway Adapters', () => {
     expect(approved.status).toBe('PAID');
 
     await liveBusinessGateway.kitchenAction('ord-1', 'START', 2, 'kitchen-start-1');
+  });
+
+  it('supports WAITER login, Telegram metadata, product active PATCH, surcharge mapping, and Tashkent reports', async () => {
+    const patchBodies: unknown[] = [];
+    const seenUrls: string[] = [];
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        seenUrls.push(url);
+        if (url === '/api/v1/auth/csrf') return jsonResponse({ csrf_token: 'csrf-v110' });
+        if (url === '/api/v1/auth/login') {
+          return jsonResponse({
+            id: 'u-waiter',
+            version: 1,
+            created_at: '2026-12-02T10:00:00Z',
+            name: 'Waiter Staff',
+            phone: '+998909998877',
+            login: 'waiter',
+            role: 'WAITER',
+            active: true,
+            telegram_linked: true,
+            telegram_username: '@ibragimov_kh',
+          });
+        }
+        if (url.startsWith('/api/v1/branches')) {
+          return jsonResponse({
+            items: [
+              {
+                id: 'br-1',
+                version: 1,
+                created_at: '2026-12-01T08:00:00Z',
+                name: 'COFFEEUP · Toshkent',
+                address: 'Toshkent',
+                latitude: 41.3,
+                longitude: 69.2,
+                phone: '+998901234567',
+                opens_at: '08:00',
+                closes_at: '23:00',
+                delivery_radius_km: 5,
+                delivery_fee: 0,
+                minimum_order: 0,
+                active: true,
+              },
+            ],
+            total: 1,
+            page: 1,
+            page_size: 100,
+          });
+        }
+        if (url.startsWith('/api/v1/products/p-1') && init?.method === 'PATCH') {
+          patchBodies.push(JSON.parse(String(init.body)));
+          return jsonResponse({
+            id: 'p-1',
+            version: 2,
+            created_at: '2026-12-01T08:00:00Z',
+            category_id: 'cat-1',
+            name: 'Ice Latte',
+            description: 'Sovuq latte',
+            image_url: null,
+            active: true,
+            temperatures: ['COLD'],
+            sugar_levels: [0, 1],
+            variants: [{ size: 'M', price: 28000 }],
+          });
+        }
+        if (url.startsWith('/api/v1/products')) {
+          return jsonResponse({ items: [], total: 0, page: 1, page_size: 100 });
+        }
+        if (url.startsWith('/api/v1/categories') || url.startsWith('/api/v1/product-options')) {
+          return jsonResponse({ items: [], total: 0, page: 1, page_size: 100 });
+        }
+        if (url === '/api/v1/orders/ord-surcharge') {
+          return jsonResponse({
+            id: 'ord-surcharge',
+            version: 1,
+            created_at: '2026-12-02T10:00:00Z',
+            number: '2050',
+            customer_id: 'c-1',
+            branch_id: 'br-1',
+            status: 'NEW',
+            fulfillment: 'DELIVERY',
+            address_snapshot: { customer_name: 'Aziz' },
+            subtotal: 84000,
+            order_surcharge: 10000,
+            delivery_fee: 0,
+            discount: 0,
+            bonus_spent: 0,
+            total: 94000,
+            notes: '',
+            estimated_minutes: 15,
+            payment_id: null,
+            payment_status: 'UNPAID',
+            items: [
+              {
+                id: 'it-1',
+                product_id: 'p-1',
+                snapshot: { name: 'Ice Latte', size: 'M', temperature: 'COLD', sugar: 1 },
+                quantity: 3,
+                unit_price: 28000,
+              },
+            ],
+          });
+        }
+        if (url === '/api/v1/orders/ord-history') {
+          return jsonResponse({
+            id: 'ord-history',
+            version: 1,
+            created_at: '2026-11-20T10:00:00Z',
+            number: '1001',
+            customer_id: 'c-1',
+            branch_id: 'br-1',
+            status: 'COMPLETED',
+            fulfillment: 'DELIVERY',
+            address_snapshot: { customer_name: 'Karim' },
+            subtotal: 30000,
+            delivery_fee: 15000,
+            discount: 0,
+            bonus_spent: 0,
+            total: 45000,
+            notes: '',
+            estimated_minutes: 15,
+            payment_id: null,
+            payment_status: 'PAID',
+            items: [],
+          });
+        }
+        if (url.startsWith('/api/v1/orders/') && url.endsWith('/history')) {
+          return jsonResponse([]);
+        }
+        if (url.startsWith('/api/v1/reports/summary')) {
+          const parsed = new URL(url, 'http://localhost');
+          const dateFrom = parsed.searchParams.get('date_from');
+          const dateTo = parsed.searchParams.get('date_to');
+          if (!dateFrom && !dateTo) {
+            return jsonResponse({
+              orders: 12,
+              collected_revenue: 540000,
+              refunded: 0,
+              unpaid: 28000,
+              order_surcharge_total: 120000,
+            });
+          }
+          if (dateFrom === dateTo) {
+            return jsonResponse({ orders: 2, collected_revenue: 94000, refunded: 0, unpaid: 0 });
+          }
+          return jsonResponse({ orders: 6, collected_revenue: 280000, refunded: 0, unpaid: 0 });
+        }
+        if (
+          url.startsWith('/api/v1/reports/revenue') ||
+          url.startsWith('/api/v1/reports/products') ||
+          url.startsWith('/api/v1/reports/branches')
+        ) {
+          return jsonResponse([]);
+        }
+        if (url.startsWith('/api/v1/orders') || url.startsWith('/api/v1/payments')) {
+          return jsonResponse({ items: [], total: 0, page: 1, page_size: 1 });
+        }
+        return jsonResponse({}, 404);
+      }),
+    );
+
+    const waiter = await liveAuthGateway.login({ identifier: 'waiter', password: 'secret' });
+    expect(waiter.role).toBe('WAITER');
+    expect(waiter.telegramLinked).toBe(true);
+    expect(waiter.telegramUsername).toBe('@ibragimov_kh');
+
+    await liveBusinessGateway.products(
+      { search: '', categoryId: '', active: 'false', branchId: '' },
+      new AbortController().signal,
+    );
+    expect(seenUrls.some(u => u.includes('/api/v1/products') && u.includes('status=archived'))).toBe(
+      true,
+    );
+
+    await liveBusinessGateway.saveProduct(
+      {
+        id: 'p-1',
+        version: 1,
+        name: 'Ice Latte',
+        categoryId: 'cat-1',
+        description: 'Sovuq latte',
+        hotAvailable: false,
+        coldAvailable: true,
+        variants: [{ size: 'M', enabled: true, price: 28000 }],
+        sugarLevels: ['0', '1'],
+        addonIds: [],
+        branchIds: [],
+        active: true,
+      },
+      'activate-p1',
+    );
+    expect(patchBodies[0]).toMatchObject({ version: 1, active: true });
+
+    const newOrder = await liveBusinessGateway.order(
+      'ord-surcharge',
+      new AbortController().signal,
+    );
+    expect(newOrder.orderSurcharge).toBe(10000);
+    expect(newOrder.deliveryFee).toBe(0);
+    expect(newOrder.total).toBe(94000);
+
+    const histOrder = await liveBusinessGateway.order(
+      'ord-history',
+      new AbortController().signal,
+    );
+    expect(histOrder.orderSurcharge).toBeUndefined();
+    expect(histOrder.deliveryFee).toBe(15000);
+    expect(histOrder.total).toBe(45000);
+
+    const report = await liveBusinessGateway.reports(
+      { branch: '', from: '', to: '' },
+      new AbortController().signal,
+    );
+    expect(report.dailyRevenue).toBe(94000);
+    expect(report.weeklyRevenue).toBe(280000);
+    expect(report.monthlyRevenue).toBe(280000);
+    expect(report.orderSurchargeTotal).toBe(120000);
   });
 });

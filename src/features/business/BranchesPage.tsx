@@ -46,7 +46,7 @@ const emptyBranch = (): BranchForm => ({
   active: true,
   deliveryEnabled: true,
   pickupEnabled: true,
-  deliveryFee: 15000,
+  deliveryFee: 0,
   minOrderAmount: 30000,
 });
 
@@ -224,8 +224,8 @@ export function BranchesPage() {
                         .join(' · ')}
                     </div>
                     <small className="text-muted">
-                      Yetkazish: {formatMoney(row.deliveryFee)} · Min:{' '}
-                      {formatMoney(row.minOrderAmount)}
+                      Yetkazish: {row.deliveryFee === 0 ? 'BEPUL' : formatMoney(row.deliveryFee)} ·
+                      Min: {formatMoney(row.minOrderAmount)}
                     </small>
                   </div>
                 ),

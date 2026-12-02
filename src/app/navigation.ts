@@ -39,14 +39,14 @@ export const navigation: NavItem[] = [
     path: '/yangi-buyurtmalar',
     label: 'Yangi buyurtmalar',
     icon: ShoppingBag,
-    roles: ['OPERATOR'],
+    roles: ['OPERATOR', 'WAITER'],
     group: 'ASOSIY',
   },
   {
     path: '/faol-buyurtmalar',
     label: 'Faol buyurtmalar',
     icon: ShoppingBag,
-    roles: ['OPERATOR'],
+    roles: ['OPERATOR', 'WAITER'],
     group: 'ASOSIY',
   },
   {
@@ -66,7 +66,7 @@ export const navigation: NavItem[] = [
     group: 'KATALOG',
   },
   { path: '/filiallar', label: 'Filiallar', icon: MapPin, roles: admin, group: 'BOSHQARUV' },
-  { path: '/mijozlar', label: 'Mijozlar', icon: Users, roles: office, group: 'BOSHQARUV' },
+  { path: '/mijozlar', label: 'Mijozlar', icon: Users, roles: ['ADMIN', 'OPERATOR', 'WAITER'], group: 'BOSHQARUV' },
   { path: '/xodimlar', label: 'Xodimlar', icon: UserRoundCog, roles: admin, group: 'BOSHQARUV' },
   {
     path: '/tolovlar',
@@ -79,7 +79,7 @@ export const navigation: NavItem[] = [
     path: '/yetkazib-berish',
     label: 'Yetkazib berish',
     icon: Truck,
-    roles: ['OPERATOR'],
+    roles: ['OPERATOR', 'WAITER'],
     group: 'BOSHQARUV',
   },
   {
@@ -105,7 +105,7 @@ export const navigation: NavItem[] = [
     path: '/profil',
     label: 'Mening profilim',
     icon: UserRound,
-    roles: ['ADMIN', 'OPERATOR', 'BARISTA'],
+    roles: ['ADMIN', 'OPERATOR', 'BARISTA', 'WAITER'],
     group: 'TIZIM',
   },
 ];
@@ -116,7 +116,7 @@ export function navigationFor(role: StaffRole): NavItem[] {
 
 export function canAccess(role: StaffRole, path: string): boolean {
   if (path.startsWith('/buyurtmalar/')) {
-    return role === 'ADMIN' || role === 'OPERATOR';
+    return role === 'ADMIN' || role === 'OPERATOR' || role === 'WAITER';
   }
   const match = navigation.find(
     item => item.path === path || (item.path !== '/' && path.startsWith(`${item.path}/`)),

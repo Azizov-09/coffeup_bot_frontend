@@ -126,6 +126,39 @@ export function ProfilePage() {
             </form>
           )}
         </section>
+
+        <section className="panel profile-telegram">
+          <div className="panel-heading">
+            <div>
+              <h2>Telegram integratsiyasi</h2>
+              <p>Xodim hisobi va Telegram administrator bog'lanishi.</p>
+            </div>
+            {auth.session?.telegramLinked === true ? (
+              <span className="status-badge status-success">Ulangan</span>
+            ) : auth.session?.telegramLinked === false ? (
+              <span className="status-badge status-warning">Ulanmagan</span>
+            ) : (
+              <span className="status-badge status-muted">API holati mavjud emas</span>
+            )}
+          </div>
+          <dl>
+            <dt>Asosiy administrator</dt>
+            <dd>@ibragimov_kh</dd>
+            {auth.session?.telegramUsername && (
+              <>
+                <dt>Ulangan Telegram hisobi</dt>
+                <dd>{auth.session.telegramUsername}</dd>
+              </>
+            )}
+          </dl>
+          {auth.session?.telegramLinked === undefined && (
+            <p className="text-muted">
+              OpenAPI v1.1.0 shartnomasi /api/v1/auth/me javobida Telegram ulanish holati yoki
+              bog'lash endpointlarini qaytarmaydi. Rollarga ruxsat faqat backend autentifikatsiyasi
+              orqali tekshiriladi.
+            </p>
+          )}
+        </section>
       </div>
     </>
   );

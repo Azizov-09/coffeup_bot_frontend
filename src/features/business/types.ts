@@ -162,6 +162,7 @@ export interface OfficeOrder {
   status: OrderStatus;
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentMethod;
+  orderSurcharge?: number | null | undefined;
   total: number;
   createdAt: string;
   fulfillment: FulfillmentType;
@@ -466,6 +467,7 @@ export interface ReportsData {
   pendingPaymentsCount: number;
   pendingPaymentsAmount: number;
   refundTotal: number;
+  orderSurchargeTotal?: number | null | undefined;
   discountTotal: number;
   bonusUsedTotal: number;
   revenueSeries: { label: string; amount: number; orders: number }[];

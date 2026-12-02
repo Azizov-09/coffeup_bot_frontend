@@ -107,9 +107,15 @@ export function PaymentsPage() {
       finishLogicalOperation(
         `payment:${variables.payment.id}:${variables.action}:v${variables.payment.version}`,
       );
-      await client.invalidateQueries({ queryKey: ['payments'] });
-      await client.invalidateQueries({ queryKey: ['orders'] });
-      await client.invalidateQueries({ queryKey: ['overview'] });
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ['payments'] }),
+        client.invalidateQueries({ queryKey: ['orders'] }),
+        client.invalidateQueries({ queryKey: ['order', variables.payment.orderId] }),
+        client.invalidateQueries({ queryKey: ['deliveries'] }),
+        client.invalidateQueries({ queryKey: ['kitchen'] }),
+        client.invalidateQueries({ queryKey: ['overview'] }),
+        client.invalidateQueries({ queryKey: ['reports'] }),
+      ]);
       notify("To'lov holati yangilandi.");
     },
     onError: failure => {

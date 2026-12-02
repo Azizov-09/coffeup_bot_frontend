@@ -1,6 +1,6 @@
 # COFFEEUP.UZ — Staff Dashboard Frontend
 
-Single React + TypeScript application serving **Administrator (`ADMIN`)**, **Operator (`OPERATOR`)**, and **Barista (`BARISTA`)** panels in Uzbek (`uz-UZ`, `Asia/Tashkent`, `UZS`).
+Single React + TypeScript application serving **Administrator (`ADMIN`)**, **Operator (`OPERATOR`)**, **Barista (`BARISTA`)**, and **Ofitsiant (`WAITER`)** panels in Uzbek (`uz-UZ`, `Asia/Tashkent`, `UZS`), synchronized with backend OpenAPI `v1.1.0`.
 
 ## Tech Stack
 - React 19, TypeScript (strict), Vite 8, Tailwind CSS v4

@@ -15,6 +15,7 @@ import {
   Unavailable,
 } from '../../components/ui';
 import { useBusiness } from './businessContext';
+import { useAuth } from '../auth/authContext';
 import { queryKeys } from '../../lib/query';
 import { errorMessage } from '../../lib/http';
 import { formatDate, formatMoney, sanitizePhoneHref } from '../../lib/format';
@@ -22,6 +23,7 @@ import { OrderTable } from './OrderTable';
 
 export function CustomersPage() {
   const gateway = useBusiness();
+  const { session } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -200,18 +202,24 @@ export function CustomersPage() {
               </div>
 
               <Tabs
-                value={detailTab}
+                value={session?.role === 'WAITER' ? 'orders' : detailTab}
                 onChange={setDetailTab}
-                items={[
-                  { key: 'orders', label: 'Buyurtmalar', count: customer.orders.length },
-                  { key: 'bonuses', label: 'Bonuslar', count: customer.bonusTransactions.length },
-                  { key: 'referrals', label: 'Takliflar', count: customer.referrals.length },
-                  { key: 'reviews', label: 'Sharhlar', count: customer.reviews.length },
-                  { key: 'support', label: 'Murojaatlar', count: customer.supportThreads.length },
-                ]}
+                items={
+                  session?.role === 'WAITER'
+                    ? [{ key: 'orders', label: 'Buyurtmalar', count: customer.orders.length }]
+                    : [
+                        { key: 'orders', label: 'Buyurtmalar', count: customer.orders.length },
+                        { key: 'bonuses', label: 'Bonuslar', count: customer.bonusTransactions.length },
+                        { key: 'referrals', label: 'Takliflar', count: customer.referrals.length },
+                        { key: 'reviews', label: 'Sharhlar', count: customer.reviews.length },
+                        { key: 'support', label: 'Murojaatlar', count: customer.supportThreads.length },
+                      ]
+                }
               />
 
-              {detailTab === 'orders' && <OrderTable orders={customer.orders} />}
+              {(session?.role === 'WAITER' || detailTab === 'orders') && (
+                <OrderTable orders={customer.orders} />
+              )}
               {detailTab === 'bonuses' && (
                 <DataTable
                   rows={customer.bonusTransactions}

@@ -15,6 +15,8 @@ import { navigationFor } from './navigation';
 import { errorMessage } from '../lib/http';
 import { useNotify } from '../components/toastContext';
 import { Button } from '../components/ui';
+import wordmarkDark from '../assets/coffeeup-wordmark-dark.png';
+import beanLight from '../assets/coffeeup-bean-light.png';
 
 export function Layout() {
   const { session, logout } = useAuth();
@@ -109,13 +111,15 @@ export function Layout() {
           <NavLink
             to={session.role === 'BARISTA' ? '/oshxona' : '/'}
             className="wordmark"
+            aria-label="COFFEEUP.UZ"
             onClick={() => setMobileOpen(false)}
           >
-            <span className="brand-icon">
-              <Coffee size={23} />
+            <span className="brand-icon brand-icon-collapsed" aria-hidden="true">
+              <img src={beanLight} alt="" className="brand-bean-img" />
             </span>
             <span className="brand-text">
-              COFFEEUP<span className="wordmark-domain">.UZ</span>
+              <img src={wordmarkDark} alt="COFFEEUP" className="brand-wordmark-img" />
+              <span className="wordmark-domain">.UZ</span>
             </span>
           </NavLink>
           <button

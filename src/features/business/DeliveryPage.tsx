@@ -17,7 +17,7 @@ import { useAuth } from '../auth/authContext';
 import { useBusiness } from './businessContext';
 import { useNotify } from '../../components/toastContext';
 import { queryKeys } from '../../lib/query';
-import { errorMessage, finishLogicalOperation } from '../../lib/http';
+import { ApiError, errorMessage, finishLogicalOperation } from '../../lib/http';
 import { formatMoney } from '../../lib/format';
 import type { OrderDetail } from './types';
 
@@ -49,15 +49,26 @@ export function DeliveryPage() {
       finishLogicalOperation(
         `delivery:${variables.order.id}:${variables.action}:v${variables.order.version}`,
       );
-      await client.invalidateQueries({ queryKey: ['deliveries'] });
-      await client.invalidateQueries({ queryKey: ['orders'] });
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ['deliveries'] }),
+        client.invalidateQueries({ queryKey: ['orders'] }),
+        client.invalidateQueries({ queryKey: ['order', variables.order.id] }),
+        client.invalidateQueries({ queryKey: ['payments'] }),
+        client.invalidateQueries({ queryKey: ['overview'] }),
+        client.invalidateQueries({ queryKey: ['reports'] }),
+      ]);
       notify(
         variables.action === 'DISPATCH'
           ? 'Buyurtma yetkazishga chiqarildi.'
           : 'Yetkazib berish yakunlandi.',
       );
     },
-    onError: failure => notify(errorMessage(failure), 'error'),
+    onError: failure => {
+      if (failure instanceof ApiError && failure.status === 409) {
+        void query.refetch();
+      }
+      notify(errorMessage(failure), 'error');
+    },
   });
 
   return (

@@ -62,6 +62,7 @@ export function OrderDetailPage() {
     queryKey: queryKeys.order(id),
     queryFn: ({ signal }) => gateway.order(id, signal),
     enabled: gateway.available && !!id,
+    refetchInterval: 10000,
   });
 
   const branchesQuery = useQuery({
@@ -91,8 +92,15 @@ export function OrderDetailPage() {
         `order:${variables.order.id}:${variables.action}:v${variables.order.version}`,
       );
       client.setQueryData(queryKeys.order(id), updated);
-      await client.invalidateQueries({ queryKey: ['orders'] });
-      await client.invalidateQueries({ queryKey: ['overview'] });
+      await Promise.all([
+        client.invalidateQueries({ queryKey: queryKeys.order(id) }),
+        client.invalidateQueries({ queryKey: ['orders'] }),
+        client.invalidateQueries({ queryKey: ['payments'] }),
+        client.invalidateQueries({ queryKey: ['deliveries'] }),
+        client.invalidateQueries({ queryKey: queryKeys.kitchen }),
+        client.invalidateQueries({ queryKey: ['overview'] }),
+        client.invalidateQueries({ queryKey: ['reports'] }),
+      ]);
       notify('Buyurtma holati yangilandi.');
     },
     onError: failure => {
@@ -156,7 +164,11 @@ export function OrderDetailPage() {
         action={
           <Link
             className="button button-secondary"
-            to={session?.role === 'OPERATOR' ? '/faol-buyurtmalar' : '/buyurtmalar'}
+            to={
+              session?.role === 'OPERATOR' || session?.role === 'WAITER'
+                ? '/faol-buyurtmalar'
+                : '/buyurtmalar'
+            }
           >
             <ArrowLeft size={16} />
             Ro'yxatga qaytish
@@ -210,7 +222,7 @@ export function OrderDetailPage() {
                       {actionMeta[action].label}
                     </Button>
                   ))}
-                {order.canEdit && (
+                {order.canEdit && session?.role !== 'WAITER' && (
                   <Button variant="secondary" onClick={() => openEdit(order)}>
                     <Edit3 size={16} />
                     Tahrirlash / Filial
@@ -302,12 +314,24 @@ export function OrderDetailPage() {
                   </dd>
                 </div>
                 <div>
-                  <dt>Mahsulotlar</dt>
+                  <dt>Mahsulotlar summasi</dt>
                   <dd>{formatMoney(order.subtotal)}</dd>
                 </div>
+                {typeof order.orderSurcharge === 'number' && (
+                  <div>
+                    <dt>Buyurtma ustamasi</dt>
+                    <dd>{formatMoney(order.orderSurcharge)}</dd>
+                  </div>
+                )}
                 <div>
-                  <dt>Yetkazish</dt>
-                  <dd>{formatMoney(order.deliveryFee)}</dd>
+                  <dt>Yetkazib berish</dt>
+                  <dd>
+                    {order.deliveryFee === 0 ? (
+                      <span className="status-badge status-success">BEPUL</span>
+                    ) : (
+                      formatMoney(order.deliveryFee)
+                    )}
+                  </dd>
                 </div>
                 <div>
                   <dt>Chegirma</dt>
@@ -318,7 +342,7 @@ export function OrderDetailPage() {
                   <dd>-{formatMoney(order.bonusUsed)}</dd>
                 </div>
                 <div className="summary-total">
-                  <dt>Jami</dt>
+                  <dt>Jami to'lov</dt>
                   <dd>{formatMoney(order.total)}</dd>
                 </div>
               </dl>
@@ -329,9 +353,11 @@ export function OrderDetailPage() {
                     Chekni ko'rish
                   </Button>
                 )}
-                <Link className="button button-ghost" to="/tolovlar">
-                  To'lovlar bo'limi
-                </Link>
+                {session?.role !== 'WAITER' && (
+                  <Link className="button button-ghost" to="/tolovlar">
+                    To'lovlar bo'limi
+                  </Link>
+                )}
               </div>
             </section>
 

@@ -13,14 +13,15 @@ export function ImagePreview({
   alt: string;
   className?: string;
 }) {
-  if (!src) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  if (!src || failedSrc === src) {
     return (
       <div className={`${className} preview-placeholder`} aria-label={alt}>
         <ImagePlus size={20} />
       </div>
     );
   }
-  return <img src={src} alt={alt} className={className} />;
+  return <img src={src} alt={alt} className={className} onError={() => setFailedSrc(src)} />;
 }
 
 export function ImageUpload({

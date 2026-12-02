@@ -71,7 +71,13 @@ export function KitchenPage() {
     }) => gateway.kitchenAction(id, action, version, `kitchen:${id}:${action}:v${version}`),
     onSuccess: async (_, variables) => {
       finishLogicalOperation(`kitchen:${variables.id}:${variables.action}:v${variables.version}`);
-      await client.invalidateQueries({ queryKey: queryKeys.kitchen });
+      await Promise.all([
+        client.invalidateQueries({ queryKey: queryKeys.kitchen }),
+        client.invalidateQueries({ queryKey: ['orders'] }),
+        client.invalidateQueries({ queryKey: ['order', variables.id] }),
+        client.invalidateQueries({ queryKey: ['deliveries'] }),
+        client.invalidateQueries({ queryKey: ['overview'] }),
+      ]);
       notify('Buyurtma holati yangilandi.');
     },
     onError: failure => {

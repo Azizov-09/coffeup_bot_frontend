@@ -41,6 +41,9 @@ function Protected() {
   if (pathname === '/' && session.role === 'BARISTA') {
     return <Navigate to="/oshxona" replace />;
   }
+  if (pathname === '/' && session.role === 'WAITER') {
+    return <Navigate to="/yangi-buyurtmalar" replace />;
+  }
   if (!canAccess(session.role, pathname)) {
     return <Navigate to="/ruxsat-yoq" replace />;
   }

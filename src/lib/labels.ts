@@ -1,4 +1,4 @@
-export type StaffRole = 'ADMIN' | 'OPERATOR' | 'BARISTA';
+export type StaffRole = 'ADMIN' | 'OPERATOR' | 'BARISTA' | 'WAITER';
 
 export type OrderStatus =
   | 'NEW'
@@ -24,6 +24,7 @@ export const roleLabels: Readonly<Record<StaffRole, string>> = {
   ADMIN: 'Administrator',
   OPERATOR: 'Operator',
   BARISTA: 'Barista',
+  WAITER: 'Ofitsiant',
 };
 
 export const orderLabels: Readonly<Record<OrderStatus, string>> = {

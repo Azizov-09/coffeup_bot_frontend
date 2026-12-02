@@ -91,6 +91,16 @@ async function fetchBranchMap(signal?: AbortSignal): Promise<Map<string, string>
   return new Map(res.items.map(b => [b.id, b.name]));
 }
 
+function tashkentDate(offsetDays = 0): string {
+  const utc = Date.now() + offsetDays * 86_400_000;
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Tashkent',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date(utc));
+}
+
 async function safePayment(
   paymentId: string | null,
   signal?: AbortSignal,
@@ -540,7 +550,12 @@ export const liveBusinessGateway: BusinessGateway = {
         `/api/v1/products${qs({
           search: filters.search,
           branch_id: filters.branchId,
-          status: filters.active === 'true' ? 'active' : filters.active === 'false' ? 'inactive' : '',
+          status:
+            filters.active === 'true'
+              ? 'active'
+              : filters.active === 'false'
+                ? 'archived'
+                : '',
           page_size: 100,
         })}`,
         { signal, decode: raw => pageSchema(productSchema).parse(raw) },
@@ -598,7 +613,8 @@ export const liveBusinessGateway: BusinessGateway = {
           category_id: input.categoryId,
           name: input.name,
           description: input.description,
-          ...(input.id ? { version: input.version ?? 1 } : { active: input.active }),
+          active: input.active,
+          ...(input.id ? { version: input.version ?? 1 } : {}),
           temperatures,
           sugar_levels,
           variants,
@@ -840,7 +856,7 @@ export const liveBusinessGateway: BusinessGateway = {
             signal,
             decode: raw => pageSchema(bonusOutSchema).parse(raw),
           },
-        ),
+        ).catch(() => ({ items: [], total: 0, page: 1, page_size: 50 })),
         apiRequest(`/api/v1/referrals${qs({ page_size: 50 })}`, {
           signal,
           decode: raw => pageSchema(referralOutSchema).parse(raw),
@@ -1146,47 +1162,81 @@ export const liveBusinessGateway: BusinessGateway = {
       date_from: filters.from,
       date_to: filters.to,
     });
-    const [summary, revSeries, prodMetrics, branchMetrics, completedPage, cancelledPage, pendingPage] =
-      await Promise.all([
-        apiRequest(`/api/v1/reports/summary${query}`, {
-          signal,
-          decode: raw => summarySchema.parse(raw),
-        }),
-        apiRequest(`/api/v1/reports/revenue${query}`, {
-          signal,
-          decode: raw => z.array(metricSchema).parse(raw),
-        }),
-        apiRequest(`/api/v1/reports/products${query}`, {
-          signal,
-          decode: raw => z.array(metricSchema).parse(raw),
-        }),
-        apiRequest(`/api/v1/reports/branches${query}`, {
-          signal,
-          decode: raw => z.array(metricSchema).parse(raw),
-        }),
-        apiRequest(
-          `/api/v1/orders${qs({ branch_id: filters.branch, date_from: filters.from, date_to: filters.to, status: 'COMPLETED', page_size: 1 })}`,
-          { signal, decode: raw => pageSchema(orderOutSchema).parse(raw) },
-        ),
-        apiRequest(
-          `/api/v1/orders${qs({ branch_id: filters.branch, date_from: filters.from, date_to: filters.to, status: 'CANCELLED', page_size: 1 })}`,
-          { signal, decode: raw => pageSchema(orderOutSchema).parse(raw) },
-        ),
-        apiRequest(
-          `/api/v1/payments${qs({ branch_id: filters.branch, status: 'PENDING_VERIFICATION', page_size: 1 })}`,
-          { signal, decode: raw => pageSchema(paymentOutSchema).parse(raw) },
-        ),
-      ]);
+    const useRollingPeriods = !filters.from && !filters.to;
+    const today = useRollingPeriods ? tashkentDate(0) : '';
+    const weekStart = useRollingPeriods ? tashkentDate(-6) : '';
+    const monthStart = useRollingPeriods ? `${today.slice(0, 8)}01` : '';
+
+    const [
+      summary,
+      revSeries,
+      prodMetrics,
+      branchMetrics,
+      completedPage,
+      cancelledPage,
+      pendingPage,
+      dailySummary,
+      weeklySummary,
+      monthlySummary,
+    ] = await Promise.all([
+      apiRequest(`/api/v1/reports/summary${query}`, {
+        signal,
+        decode: raw => summarySchema.parse(raw),
+      }),
+      apiRequest(`/api/v1/reports/revenue${query}`, {
+        signal,
+        decode: raw => z.array(metricSchema).parse(raw),
+      }),
+      apiRequest(`/api/v1/reports/products${query}`, {
+        signal,
+        decode: raw => z.array(metricSchema).parse(raw),
+      }),
+      apiRequest(`/api/v1/reports/branches${query}`, {
+        signal,
+        decode: raw => z.array(metricSchema).parse(raw),
+      }),
+      apiRequest(
+        `/api/v1/orders${qs({ branch_id: filters.branch, date_from: filters.from, date_to: filters.to, status: 'COMPLETED', page_size: 1 })}`,
+        { signal, decode: raw => pageSchema(orderOutSchema).parse(raw) },
+      ),
+      apiRequest(
+        `/api/v1/orders${qs({ branch_id: filters.branch, date_from: filters.from, date_to: filters.to, status: 'CANCELLED', page_size: 1 })}`,
+        { signal, decode: raw => pageSchema(orderOutSchema).parse(raw) },
+      ),
+      apiRequest(
+        `/api/v1/payments${qs({ branch_id: filters.branch, status: 'PENDING_VERIFICATION', page_size: 1 })}`,
+        { signal, decode: raw => pageSchema(paymentOutSchema).parse(raw) },
+      ),
+      useRollingPeriods
+        ? apiRequest(
+            `/api/v1/reports/summary${qs({ branch_id: filters.branch, date_from: today, date_to: today })}`,
+            { signal, decode: raw => summarySchema.parse(raw) },
+          )
+        : Promise.resolve(null),
+      useRollingPeriods
+        ? apiRequest(
+            `/api/v1/reports/summary${qs({ branch_id: filters.branch, date_from: weekStart, date_to: today })}`,
+            { signal, decode: raw => summarySchema.parse(raw) },
+          )
+        : Promise.resolve(null),
+      useRollingPeriods
+        ? apiRequest(
+            `/api/v1/reports/summary${qs({ branch_id: filters.branch, date_from: monthStart, date_to: today })}`,
+            { signal, decode: raw => summarySchema.parse(raw) },
+          )
+        : Promise.resolve(null),
+    ]);
 
     const aov =
       completedPage.total > 0
         ? Math.round(summary.collected_revenue / completedPage.total)
         : 0;
+    const surchargeTotal = summary.order_surcharge_total ?? summary.surcharge_total;
 
     return {
-      dailyRevenue: summary.collected_revenue,
-      weeklyRevenue: summary.collected_revenue,
-      monthlyRevenue: summary.collected_revenue,
+      dailyRevenue: dailySummary ? dailySummary.collected_revenue : summary.collected_revenue,
+      weeklyRevenue: weeklySummary ? weeklySummary.collected_revenue : summary.collected_revenue,
+      monthlyRevenue: monthlySummary ? monthlySummary.collected_revenue : summary.collected_revenue,
       totalOrders: summary.orders,
       completedOrders: completedPage.total,
       cancelledOrders: cancelledPage.total,
@@ -1194,6 +1244,7 @@ export const liveBusinessGateway: BusinessGateway = {
       pendingPaymentsCount: pendingPage.total,
       pendingPaymentsAmount: summary.unpaid,
       refundTotal: summary.refunded,
+      ...(typeof surchargeTotal === 'number' ? { orderSurchargeTotal: surchargeTotal } : {}),
       discountTotal: 0,
       bonusUsedTotal: 0,
       revenueSeries: revSeries.map(m => ({ label: m.key, amount: m.revenue, orders: m.orders })),

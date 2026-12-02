@@ -142,8 +142,12 @@ export function EmployeesPage() {
       setFormError('Ism familiya va foydalanuvchi nomini kiriting.');
       return;
     }
-    if ((form.role === 'OPERATOR' || form.role === 'BARISTA') && !form.branchId) {
-      setFormError('Operator va barista uchun filial biriktirilishi shart.');
+    if ((form.role === 'OPERATOR' || form.role === 'BARISTA' || form.role === 'WAITER') && !form.branchId) {
+      setFormError(
+        form.role === 'WAITER'
+          ? 'Ofitsiant uchun filial biriktirilishi shart.'
+          : 'Operator va barista uchun filial biriktirilishi shart.',
+      );
       return;
     }
     if (!editing && form.initialPassword.length < 8) {

@@ -12,9 +12,23 @@ describe('Role permissions — test identities only', () => {
     expect(canAccess('BARISTA', '/tolovlar')).toBe(false);
     expect(canAccess('OPERATOR', '/sozlamalar')).toBe(false);
     expect(canAccess('OPERATOR', '/buyurtmalar/order-id')).toBe(true);
+    expect(navigationFor('WAITER').map(item => item.path)).toEqual([
+      '/yangi-buyurtmalar',
+      '/faol-buyurtmalar',
+      '/mijozlar',
+      '/yetkazib-berish',
+      '/profil',
+    ]);
+    expect(canAccess('WAITER', '/buyurtmalar/order-id')).toBe(true);
+    expect(canAccess('WAITER', '/tolovlar')).toBe(false);
+    expect(canAccess('WAITER', '/hisobotlar')).toBe(false);
   });
   it.each(['/tolovlar', '/xodimlar', '/mijozlar', '/hisobotlar', '/sozlamalar'])('blocks a direct barista route: %s', async path => {
     renderApp(<App/>, { role: 'BARISTA', path });
+    expect(await screen.findByRole('heading', { name: /Bu sahifaga ruxsat yo.q/ })).toBeInTheDocument();
+  });
+  it.each(['/tolovlar', '/xodimlar', '/hisobotlar', '/sozlamalar'])('blocks a direct waiter route: %s', async path => {
+    renderApp(<App/>, { role: 'WAITER', path });
     expect(await screen.findByRole('heading', { name: /Bu sahifaga ruxsat yo.q/ })).toBeInTheDocument();
   });
   it.each(navigationFor('ADMIN').map(item => [item.path, item.label]))('renders each administrator route: %s', async (path, label) => {

@@ -110,3 +110,12 @@
   .branch-filter{width:100%}
   .audit-list li{flex-direction:column}
 }
+
+.brand-text{display:inline-flex;align-items:baseline}
+.brand-wordmark-img{height:28px;width:auto;display:block;object-fit:contain}
+.brand-wordmark-lg{height:35px}
+.brand-bean-img{width:22px;height:22px;display:block;object-fit:contain}
+.wordmark-domain{margin-left:2px;font-size:.9em;font-weight:700}
+.brand-icon-collapsed{display:none}
+.sidebar-collapsed .brand-icon-collapsed{display:flex;margin-right:0;width:36px;height:36px}
+@media(max-width:767px){.sidebar-collapsed .brand-icon-collapsed{display:none}.sidebar-collapsed .brand-text{display:inline-flex}}

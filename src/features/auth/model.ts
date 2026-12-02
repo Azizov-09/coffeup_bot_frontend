@@ -10,6 +10,8 @@ export interface Session {
   readonly branchId: string | null;
   readonly branchName: string | null;
   readonly csrfToken?: string;
+  readonly telegramLinked?: boolean | undefined;
+  readonly telegramUsername?: string | null | undefined;
 }
 
 export interface LoginValues {
@@ -42,4 +44,8 @@ export const authGateway: AuthGateway = {
 };
 
 export const homeForRole = (role: StaffRole): string =>
-  role === 'BARISTA' ? '/oshxona' : '/';
+  role === 'BARISTA'
+    ? '/oshxona'
+    : role === 'WAITER'
+      ? '/yangi-buyurtmalar'
+      : '/';

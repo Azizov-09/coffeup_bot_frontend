@@ -16,6 +16,7 @@ import { useAuth } from './authContext';
 import { homeForRole } from './model';
 import { Button, Field } from '../../components/ui';
 import { errorMessage } from '../../lib/http';
+import wordmarkLight from '../../assets/coffeeup-wordmark-light.png';
 
 const loginSchema = z.object({
   identifier: z
@@ -58,11 +59,13 @@ export function LoginPage() {
   return (
     <main className="login-page">
       <section className="login-story" aria-label="COFFEEUP haqida">
-        <a className="wordmark wordmark-light" href="/kirish">
-          <span className="brand-icon">
-            <Coffee size={25} />
-          </span>
-          COFFEEUP<span className="wordmark-domain">.UZ</span>
+        <a className="wordmark wordmark-light" href="/kirish" aria-label="COFFEEUP.UZ">
+          <img
+            src={wordmarkLight}
+            alt="COFFEEUP"
+            className="brand-wordmark-img brand-wordmark-lg"
+          />
+          <span className="wordmark-domain">.UZ</span>
         </a>
         <div className="story-content">
           <div className="eyebrow">

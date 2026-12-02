@@ -44,6 +44,7 @@ export function ReportsPage() {
     queryKey: queryKeys.reports(branch, from, to),
     queryFn: ({ signal }) => gateway.reports({ branch, from, to }, signal),
     enabled: gateway.available && validDates,
+    refetchInterval: 30000,
   });
 
   const data = query.data;
@@ -158,6 +159,13 @@ export function ReportsPage() {
                 <div className="stat-value">{formatMoney(data.bonusUsedTotal)}</div>
                 <p>Mijozlar bonusi</p>
               </article>
+              {typeof data.orderSurchargeTotal === 'number' && (
+                <article className="stat-card">
+                  <div className="stat-top">Buyurtma ustamasi</div>
+                  <div className="stat-value">{formatMoney(data.orderSurchargeTotal)}</div>
+                  <p>Backend hisoblagan ustama</p>
+                </article>
+              )}
             </section>
 
             <div className="dashboard-main-grid">

@@ -4,7 +4,10 @@ import { clearCsrfToken, ensureCsrfToken, refreshCsrfToken } from '../../lib/csr
 import type { AuthGateway, LoginValues, Session } from './model';
 import type { components } from '../../types/api.generated';
 
-type UserOut = components['schemas']['UserOut'];
+type UserOut = components['schemas']['UserOut'] & {
+  telegram_linked?: boolean | undefined;
+  telegram_username?: string | null | undefined;
+};
 
 const userOutSchema = z.object({
   id: z.string(),
@@ -13,15 +16,17 @@ const userOutSchema = z.object({
   name: z.string(),
   phone: z.string().nullable(),
   login: z.string().nullable(),
-  role: z.enum(['CUSTOMER', 'ADMIN', 'OPERATOR', 'BARISTA']),
+  role: z.enum(['CUSTOMER', 'ADMIN', 'OPERATOR', 'BARISTA', 'WAITER']),
   active: z.boolean(),
   marketing_consent: z.boolean().optional().default(false),
   bonus_balance: z.number().int().optional().default(0),
+  telegram_linked: z.boolean().optional(),
+  telegram_username: z.string().nullable().optional(),
 });
 
 function toStaffSession(user: UserOut, csrfToken?: string): Session {
   if (user.role === 'CUSTOMER') {
-    throw new ApiError(403, 'Bu panel faqat xodimlar (Administrator, Operator, Barista) uchun.');
+    throw new ApiError(403, 'Bu panel faqat xodimlar (Administrator, Operator, Barista, Ofitsiant) uchun.');
   }
   return {
     id: user.id,
@@ -31,6 +36,8 @@ function toStaffSession(user: UserOut, csrfToken?: string): Session {
     branchId: null,
     branchName: null,
     ...(csrfToken ? { csrfToken } : {}),
+    ...(user.telegram_linked !== undefined ? { telegramLinked: user.telegram_linked } : {}),
+    ...(user.telegram_username !== undefined ? { telegramUsername: user.telegram_username } : {}),
   };
 }
 

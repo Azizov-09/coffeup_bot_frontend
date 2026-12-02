@@ -24,7 +24,10 @@ import type {
   SupportThreadSummary,
 } from './types';
 
-export type ApiOrderOut = components['schemas']['OrderOut'];
+export type ApiOrderOut = components['schemas']['OrderOut'] & {
+  order_surcharge?: number | null | undefined;
+  surcharge?: number | null | undefined;
+};
 export type ApiBranchOut = components['schemas']['BranchOut'];
 export type ApiPaymentOut = components['schemas']['PaymentOut'];
 export type ApiReceiptOut = components['schemas']['ReceiptOut'];
@@ -139,6 +142,8 @@ export const orderOutSchema = z.object({
   fulfillment: z.enum(['DELIVERY', 'PICKUP']),
   address_snapshot: anyRecord.nullable(),
   subtotal: z.number().int().nullable(),
+  order_surcharge: z.number().int().nullable().optional(),
+  surcharge: z.number().int().nullable().optional(),
   delivery_fee: z.number().int().nullable(),
   discount: z.number().int().nullable(),
   bonus_spent: z.number().int().nullable(),
@@ -205,10 +210,12 @@ export const userOutSchema = z.object({
   name: z.string(),
   phone: z.string().nullable(),
   login: z.string().nullable(),
-  role: z.enum(['CUSTOMER', 'ADMIN', 'OPERATOR', 'BARISTA']),
+  role: z.enum(['CUSTOMER', 'ADMIN', 'OPERATOR', 'BARISTA', 'WAITER']),
   active: z.boolean(),
   marketing_consent: z.boolean().optional().default(false),
   bonus_balance: z.number().int().optional().default(0),
+  telegram_linked: z.boolean().optional(),
+  telegram_username: z.string().nullable().optional(),
 });
 
 export const promoOutSchema = z.object({
@@ -307,6 +314,8 @@ export const summarySchema = z.object({
   collected_revenue: z.number().int(),
   refunded: z.number().int(),
   unpaid: z.number().int(),
+  order_surcharge_total: z.number().int().nullable().optional(),
+  surcharge_total: z.number().int().nullable().optional(),
 });
 
 export const metricSchema = z.object({
@@ -462,6 +471,7 @@ export function mapOfficeOrder(
   const customerName =
     str(snap?.customer_name) ?? str(snap?.label) ?? str(snap?.name) ?? (o.customer_id ? `Mijoz ${o.customer_id.slice(0, 6)}` : 'Mijoz');
   const customerPhone = str(snap?.phone) ?? str(snap?.customer_phone);
+  const orderSurcharge = o.order_surcharge ?? o.surcharge;
   return {
     id: o.id,
     number: o.number,
@@ -472,6 +482,7 @@ export function mapOfficeOrder(
     status: o.status,
     paymentStatus: o.payment_status ?? 'UNPAID',
     paymentMethod,
+    ...(typeof orderSurcharge === 'number' ? { orderSurcharge } : {}),
     total: o.total ?? 0,
     createdAt: o.created_at,
     fulfillment: o.fulfillment,

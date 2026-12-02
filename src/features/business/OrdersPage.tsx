@@ -155,7 +155,11 @@ export function OrdersPage() {
       ),
     onSuccess: async created => {
       finishLogicalOperation(`order:create:${manualBranch}:${customerPhone}`);
-      await client.invalidateQueries({ queryKey: ['orders'] });
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ['orders'] }),
+        client.invalidateQueries({ queryKey: ['overview'] }),
+        client.invalidateQueries({ queryKey: ['payments'] }),
+      ]);
       setCreateOpen(false);
       setSearchParams({});
       notify(`Buyurtma #${created.number} yaratildi.`);
