@@ -42,11 +42,11 @@ npm run test:browser
    ```bash
    npm run preview
    ```
-3. **Render Static Site** (`render.yaml`):
-   - Service type: `Static Site`, Branch: `master`, Build Command: `npm ci && npm run build`, Publish Directory: `dist`
-   - No `VITE_*` API URL variable is required (`src/lib/http.ts` enforces same-origin `/api/v1/*` paths for `HttpOnly` + `SameSite=Strict` cookies; optional build env var `NODE_VERSION=24`)
-   - Redirects/Rewrites (in order):
-     1. `/api/v1/*` -> `https://coffeup-bot-backend.onrender.com/api/v1/*` (`Rewrite`)
-     2. `/*` -> `/index.html` (`Rewrite`)
-   - On the Render backend (`https://coffeup-bot-backend.onrender.com`), include the deployed Render Static Site origin (`https://<YOUR-FRONTEND>.onrender.com`) in `ALLOWED_ORIGINS` and `PUBLIC_FRONTEND_URL`.
+3. **Vercel** (`vercel.json`):
+   - Framework Preset: `Vite`, Production Branch: `master`, Install Command: `npm ci`, Build Command: `npm run build`, Output Directory: `dist`, Node.js Version: `24.x` (no custom domain required)
+   - No `VITE_*` API URL variable is required (`src/lib/http.ts` enforces same-origin `/api/v1/*` paths for `HttpOnly` + `SameSite=Strict` cookies and `X-CSRF-Token`)
+   - Rewrites & Cache Headers (`vercel.json`):
+     1. `/api/v1/:path*` -> `https://coffeup-bot-backend.onrender.com/api/v1/:path*` (with `x-vercel-enable-rewrite-caching: 0` and `no-store` headers so private API responses, sessions, QR files, and receipts are never cached)
+     2. `/((?!api/v1|assets/).*)` -> `/index.html` (SPA fallback)
+   - On the Render backend (`https://coffeup-bot-backend.onrender.com`), include the deployed Vercel origin (`https://<YOUR-PROJECT>.vercel.app`) in `ALLOWED_ORIGINS` and `PUBLIC_FRONTEND_URL`.
 4. Alternatively, serve behind Nginx with same-origin `/api/v1/` proxying and SPA fallback using `nginx.conf`.
