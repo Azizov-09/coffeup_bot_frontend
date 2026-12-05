@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ApiError, apiRequest } from '../../lib/http';
 import { ensureCsrfToken } from '../../lib/csrf';
+import { normalizeUzbekPhone } from '../../lib/format';
 import type { BusinessGateway } from './model';
 import {
   auditOutSchema,
@@ -1332,10 +1333,12 @@ export const liveBusinessGateway: BusinessGateway = {
       signal,
       decode: raw => settingsOutSchema.parse(raw),
     });
+    const contactPhone = typeof out.contact_phone === 'string' ? out.contact_phone.trim() : '';
     return {
       businessName: 'COFFEEUP.UZ',
       brandTagline: 'Har kuni. Har bir finjonda.',
-      supportPhone: '',
+      supportPhone: contactPhone,
+      contactPhoneAvailable: typeof out.contact_phone === 'string',
       supportEmail: '',
       address: '',
       deliveryEnabled: true,
@@ -1351,18 +1354,42 @@ export const liveBusinessGateway: BusinessGateway = {
     const current = await apiRequest('/api/v1/settings', {
       decode: raw => settingsOutSchema.parse(raw),
     });
+    const rawPhone = input.supportPhone.trim();
+    const normalizedPhone = normalizeUzbekPhone(rawPhone);
+    if (rawPhone && !normalizedPhone) {
+      throw new ApiError(
+        422,
+        "Faqat to'g'ri O'zbekiston telefon raqamini kiriting (+998 XX XXX-XX-XX).",
+      );
+    }
+    const backendSupportsContact = typeof current.contact_phone === 'string';
+    if (rawPhone && !backendSupportsContact) {
+      throw new ApiError(
+        400,
+        "Backend aloqa sozlamalari shartnomasi hali mavjud emas. Avval backend yangilanishini joylashtiring.",
+      );
+    }
     const updated = await apiRequest('/api/v1/settings', {
       method: 'PATCH',
       csrfToken,
       logicalOperation,
       body: {
-        version: current.version,
+        version: input.version,
         bonus_percent: current.bonus_percent,
         referral_reward: current.referral_reward,
+        ...(normalizedPhone ? { contact_phone: normalizedPhone } : {}),
       },
       decode: raw => settingsOutSchema.parse(raw),
     });
-    return { ...input, version: updated.version };
+    return {
+      ...input,
+      supportPhone:
+        typeof updated.contact_phone === 'string'
+          ? updated.contact_phone
+          : normalizedPhone ?? input.supportPhone,
+      contactPhoneAvailable: typeof updated.contact_phone === 'string',
+      version: updated.version,
+    };
   },
 
   async paymentSettings(signal): Promise<PaymentSettingsData> {

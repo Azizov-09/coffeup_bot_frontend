@@ -619,4 +619,109 @@ describe('Final backend sync features', () => {
     const tempSelect = screen.getByLabelText('Harorat 1') as HTMLSelectElement;
     expect(tempSelect.value).toBe('COLD');
   });
+
+  it('displays, validates (+998), and saves business contact phone for ADMIN only on SettingsPage', async () => {
+    const saveMock = vi.fn(async input => ({
+      ...input,
+      version: input.version + 1,
+    }));
+
+    const adminUi = renderWithProviders(<SettingsPage />, {
+      role: 'ADMIN',
+      business: {
+        businessSettings: async () => ({
+          businessName: 'COFFEEUP.UZ',
+          brandTagline: 'Har kuni',
+          supportPhone: '+998990824411',
+          contactPhoneAvailable: true,
+          supportEmail: 'info@coffeeup.uz',
+          address: 'Toshkent',
+          deliveryEnabled: true,
+          defaultDeliveryFee: 0,
+          defaultMinOrder: 0,
+          prepTimeMinutes: 10,
+          version: 1,
+        }),
+        saveBusinessSettings: saveMock,
+      },
+    });
+
+    expect(await screen.findByRole('heading', { name: "Aloqa ma'lumotlari" })).toBeInTheDocument();
+    const phoneLink = screen.getByRole('link', { name: '+998 (99) 082-44-11' });
+    expect(phoneLink).toHaveAttribute('href', 'tel:+998990824411');
+
+    const input = screen.getByLabelText("Qo'llab-quvvatlash telefoni (+998)") as HTMLInputElement;
+    const saveButton = screen.getByRole('button', { name: 'Aloqa raqamini saqlash' });
+
+    fireEvent.change(input, { target: { value: '+79001234567' } });
+    fireEvent.click(saveButton);
+    expect(
+      (await screen.findAllByText(/To'g'ri O'zbekiston telefon raqamini kiriting/)).length,
+    ).toBeGreaterThanOrEqual(1);
+    expect(saveMock).not.toHaveBeenCalled();
+
+    fireEvent.change(input, { target: { value: '+998 (90) 555-22-11' } });
+    fireEvent.click(saveButton);
+
+    await waitFor(() => expect(saveMock).toHaveBeenCalledTimes(1));
+    expect(saveMock.mock.calls[0]?.[0]).toMatchObject({
+      supportPhone: '+998905552211',
+      version: 1,
+    });
+    expect(
+      await screen.findByText(/Aloqa ma'lumotlari saqlandi va Telegram bot bilan sinxronlashtirildi/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '+998 (90) 555-22-11' })).toHaveAttribute(
+      'href',
+      'tel:+998905552211',
+    );
+    adminUi.unmount();
+
+    const operatorUi = renderWithProviders(<SettingsPage />, {
+      role: 'OPERATOR',
+      business: {
+        businessSettings: async () => ({
+          businessName: 'COFFEEUP.UZ',
+          brandTagline: 'Har kuni',
+          supportPhone: '+998990824411',
+          contactPhoneAvailable: true,
+          supportEmail: 'info@coffeeup.uz',
+          address: 'Toshkent',
+          deliveryEnabled: true,
+          defaultDeliveryFee: 0,
+          defaultMinOrder: 0,
+          prepTimeMinutes: 10,
+          version: 2,
+        }),
+      },
+    });
+    expect(await screen.findByRole('heading', { name: "Aloqa ma'lumotlari" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Qo'llab-quvvatlash telefoni (+998)")).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Aloqa raqamini saqlash' })).toBeDisabled();
+    expect(screen.getByText(/faqat administrator tahrirlashi mumkin/i)).toBeInTheDocument();
+    operatorUi.unmount();
+
+    const pendingUi = renderWithProviders(<SettingsPage />, {
+      role: 'ADMIN',
+      business: {
+        businessSettings: async () => ({
+          businessName: 'COFFEEUP.UZ',
+          brandTagline: 'Har kuni',
+          supportPhone: '',
+          contactPhoneAvailable: false,
+          supportEmail: 'info@coffeeup.uz',
+          address: 'Toshkent',
+          deliveryEnabled: true,
+          defaultDeliveryFee: 0,
+          defaultMinOrder: 0,
+          prepTimeMinutes: 10,
+          version: 1,
+        }),
+      },
+    });
+    expect(await screen.findByText('Shartnoma kutilmoqda')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /\+998/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Aloqa raqamini saqlash' })).toBeDisabled();
+    pendingUi.unmount();
+  });
 });

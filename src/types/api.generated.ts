@@ -3082,6 +3082,8 @@ export interface components {
             bonus_percent: number;
             /** Referral Reward */
             referral_reward: number;
+            /** Contact Phone */
+            contact_phone: string;
             /** Id */
             id: string;
         };
@@ -3093,6 +3095,11 @@ export interface components {
             bonus_percent: number;
             /** Referral Reward */
             referral_reward: number;
+            /**
+             * Contact Phone
+             * @default +998990824411
+             */
+            contact_phone: string;
         };
         /** Summary */
         Summary: {

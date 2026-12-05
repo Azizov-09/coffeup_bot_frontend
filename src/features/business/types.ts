@@ -520,6 +520,7 @@ export interface BusinessSettingsData {
   businessName: string;
   brandTagline: string;
   supportPhone: string;
+  contactPhoneAvailable?: boolean;
   supportEmail: string;
   address: string;
   deliveryEnabled: boolean;

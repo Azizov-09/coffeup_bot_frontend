@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { formatMoney, isValidCoordinates, mapLinks, sanitizePhoneHref } from './format';
+import {
+  formatMoney,
+  formatUzbekPhone,
+  isValidCoordinates,
+  mapLinks,
+  normalizeUzbekPhone,
+  sanitizePhoneHref,
+} from './format';
 import { buildSafeCsv, validateImage } from './files';
 
 describe('formatters, geo validation, and safe file helpers', () => {
@@ -23,6 +30,18 @@ describe('formatters, geo validation, and safe file helpers', () => {
   it('sanitizes telephone links', () => {
     expect(sanitizePhoneHref('+998 90 123-45-67')).toBe('tel:+998901234567');
     expect(sanitizePhoneHref('javascript:alert(1)')).toBeNull();
+  });
+
+  it('normalizes and formats Uzbek +998 phone numbers strictly', () => {
+    expect(normalizeUzbekPhone('+998 (99) 082-44-11')).toBe('+998990824411');
+    expect(normalizeUzbekPhone('+998901234567')).toBe('+998901234567');
+    expect(normalizeUzbekPhone('998901234567')).toBeNull();
+    expect(normalizeUzbekPhone('+79001234567')).toBeNull();
+    expect(normalizeUzbekPhone('+99812345')).toBeNull();
+    expect(normalizeUzbekPhone('+998<script>')).toBeNull();
+
+    expect(formatUzbekPhone('+998990824411')).toBe('+998 (99) 082-44-11');
+    expect(formatUzbekPhone('')).toBe('—');
   });
 
   it('neutralizes CSV formula injection payloads', () => {

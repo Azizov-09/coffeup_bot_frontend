@@ -297,6 +297,7 @@ export const settingsOutSchema = z.object({
   version: z.number().int(),
   bonus_percent: z.number().int(),
   referral_reward: z.number().int(),
+  contact_phone: z.string().nullable().optional(),
 });
 
 export const paymentSettingOutSchema = z.object({

@@ -600,4 +600,92 @@ describe('Live OpenAPI v1.1.0 Gateway Adapters', () => {
     expect(overview.revenueSeries).toEqual([]);
     expect(overview.popularProducts).toEqual([]);
   });
+
+  it('loads, validates, and updates official business contact_phone via /api/v1/settings', async () => {
+    let settingsRow: {
+      id: string;
+      version: number;
+      bonus_percent: number;
+      referral_reward: number;
+      contact_phone?: string;
+    } = {
+      id: 'global',
+      version: 1,
+      bonus_percent: 5,
+      referral_reward: 10000,
+      contact_phone: '+998990824411',
+    };
+    const patchPayloads: Array<Record<string, unknown>> = [];
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url === '/api/v1/auth/csrf') return jsonResponse({ csrf_token: 'csrf-settings' });
+        if (url === '/api/v1/settings' && (!init?.method || init.method === 'GET')) {
+          return jsonResponse(settingsRow);
+        }
+        if (url === '/api/v1/settings' && init?.method === 'PATCH') {
+          const payload = JSON.parse(String(init.body)) as Record<string, unknown>;
+          patchPayloads.push(payload);
+          settingsRow = {
+            ...settingsRow,
+            version: Number(payload.version) + 1,
+            bonus_percent: Number(payload.bonus_percent),
+            referral_reward: Number(payload.referral_reward),
+            ...(typeof payload.contact_phone === 'string'
+              ? { contact_phone: payload.contact_phone }
+              : {}),
+          };
+          return jsonResponse(settingsRow);
+        }
+        if (url.startsWith('/api/v1/bonus-transactions')) {
+          return jsonResponse({ items: [], total: 0, page: 1, page_size: 50 });
+        }
+        return jsonResponse({}, 404);
+      }),
+    );
+
+    const loaded = await liveBusinessGateway.businessSettings(new AbortController().signal);
+    expect(loaded.supportPhone).toBe('+998990824411');
+    expect(loaded.contactPhoneAvailable).toBe(true);
+
+    const updated = await liveBusinessGateway.saveBusinessSettings(
+      { ...loaded, supportPhone: '+998 (90) 123-45-67' },
+      'contact-test-1',
+    );
+    expect(patchPayloads[0]).toEqual({
+      version: 1,
+      bonus_percent: 5,
+      referral_reward: 10000,
+      contact_phone: '+998901234567',
+    });
+    expect(updated.supportPhone).toBe('+998901234567');
+    expect(updated.version).toBe(2);
+
+    await liveBusinessGateway.saveBonusSettings(
+      {
+        enabled: true,
+        earnPercent: 7,
+        maxRedeemPercent: 30,
+        welcomeBonus: 0,
+        version: updated.version,
+      },
+      'bonus-preserve-contact',
+    );
+    expect(patchPayloads[1]).not.toHaveProperty('contact_phone');
+    expect(settingsRow.contact_phone).toBe('+998901234567');
+
+    // Also gracefully handles pre-migration backends omitting contact_phone
+    delete settingsRow.contact_phone;
+    const legacy = await liveBusinessGateway.businessSettings(new AbortController().signal);
+    expect(legacy.supportPhone).toBe('');
+    expect(legacy.contactPhoneAvailable).toBe(false);
+    await expect(
+      liveBusinessGateway.saveBusinessSettings(
+        { ...legacy, supportPhone: '+998901234567' },
+        'contact-missing-contract',
+      ),
+    ).rejects.toThrow(/shartnomasi hali mavjud emas/i);
+  });
 });

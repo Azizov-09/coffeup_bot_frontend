@@ -65,6 +65,19 @@ export function sanitizePhoneHref(phone: string | null | undefined): string | nu
   return /^\+?\d{7,15}$/.test(cleaned) ? `tel:${cleaned}` : null;
 }
 
+export function normalizeUzbekPhone(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const compact = value.trim().replace(/[ ()-]/g, '');
+  return /^\+998\d{9}$/.test(compact) ? compact : null;
+}
+
+export function formatUzbekPhone(value: string | null | undefined): string {
+  if (!value || !value.trim()) return '—';
+  const normalized = normalizeUzbekPhone(value);
+  if (!normalized) return value.trim();
+  return `+998 (${normalized.slice(4, 6)}) ${normalized.slice(6, 9)}-${normalized.slice(9, 11)}-${normalized.slice(11, 13)}`;
+}
+
 export function waitingTime(createdAt: string, now: number): string {
   const created = Date.parse(createdAt);
   if (!Number.isFinite(created)) return '—';
