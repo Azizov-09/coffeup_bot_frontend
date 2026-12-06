@@ -200,7 +200,7 @@ export function PaymentSettingsSection() {
         {form.branchSettings.length > 0 && (
           <div className="form-section">
             <h3>Filiallar kesimida to'lov usullari</h3>
-            <div className="table-desktop">
+            <div className="table-scroll">
               <table>
                 <thead>
                   <tr>

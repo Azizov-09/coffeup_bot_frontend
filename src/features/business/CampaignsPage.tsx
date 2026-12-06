@@ -16,7 +16,7 @@ import { ImagePreview, ImageUpload } from '../../components/Media';
 import { useBusiness } from './businessContext';
 import { useNotify } from '../../components/toastContext';
 import { queryKeys } from '../../lib/query';
-import { errorMessage, finishLogicalOperation } from '../../lib/http';
+import { ApiError, errorMessage, finishLogicalOperation } from '../../lib/http';
 import { formatDate } from '../../lib/format';
 import type { Campaign } from './types';
 
@@ -66,7 +66,12 @@ export function CampaignsPage() {
       setImageFile(null);
       notify('Aksiya qoralamasi saqlandi.');
     },
-    onError: failure => setFormError(errorMessage(failure)),
+    onError: failure => {
+      if (failure instanceof ApiError && [400, 403, 404, 422].includes(failure.status)) {
+        finishLogicalOperation(`campaign:create:${title.trim()}`);
+      }
+      setFormError(errorMessage(failure));
+    },
   });
 
   const sendMutation = useMutation({

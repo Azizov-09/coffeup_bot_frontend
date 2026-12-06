@@ -18,6 +18,7 @@ export function AuthProvider({
   const [expired, setExpired] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const hasSessionRef = useRef(false);
+  const authEpochRef = useRef(0);
 
   useEffect(() => {
     if (!session) {
@@ -27,7 +28,9 @@ export function AuthProvider({
 
   useEffect(() => {
     const controller = new AbortController();
+    const restoreEpoch = authEpochRef.current;
     setSessionExpiryHandler(() => {
+      authEpochRef.current += 1;
       if (hasSessionRef.current) {
         setExpired(true);
       }
@@ -41,18 +44,24 @@ export function AuthProvider({
     gateway
       .restore(controller.signal)
       .then(value => {
-        if (!controller.signal.aborted) {
+        if (!controller.signal.aborted && authEpochRef.current === restoreEpoch) {
           hasSessionRef.current = value !== null;
           setSession(value);
         }
       })
       .catch((failure: unknown) => {
-        if (!controller.signal.aborted && !(failure instanceof ApiError && failure.status === 401)) {
+        if (
+          !controller.signal.aborted &&
+          authEpochRef.current === restoreEpoch &&
+          !(failure instanceof ApiError && failure.status === 401)
+        ) {
           setError(failure);
         }
       })
       .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted && authEpochRef.current === restoreEpoch) {
+          setLoading(false);
+        }
       });
 
     return () => {
@@ -62,7 +71,9 @@ export function AuthProvider({
   }, [client, gateway]);
 
   async function login(values: LoginValues): Promise<Session> {
+    authEpochRef.current += 1;
     const next = await gateway.login(values);
+    authEpochRef.current += 1;
     client.clear();
     clearRequestState();
     hasSessionRef.current = true;
@@ -73,14 +84,27 @@ export function AuthProvider({
   }
 
   async function logout(): Promise<void> {
+    authEpochRef.current += 1;
     try {
       await gateway.logout();
     } finally {
+      authEpochRef.current += 1;
       hasSessionRef.current = false;
       setSession(null);
+      setExpired(false);
       client.clear();
       clearRequestState();
     }
+  }
+
+  async function changePassword(values: { currentPassword: string; newPassword: string }): Promise<void> {
+    await gateway.changePassword(values);
+    authEpochRef.current += 1;
+    hasSessionRef.current = false;
+    setSession(null);
+    setExpired(false);
+    client.clear();
+    clearRequestState();
   }
 
   return (
@@ -93,7 +117,7 @@ export function AuthProvider({
         available: gateway.available,
         login,
         logout,
-        changePassword: values => gateway.changePassword(values),
+        changePassword,
       }}
     >
       {children}

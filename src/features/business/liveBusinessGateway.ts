@@ -78,7 +78,7 @@ function pagesCount(total: number, pageSize: number): number {
 }
 
 function splitHours(openingHours: string): { opens_at: string; closes_at: string } {
-  const parts = openingHours.split('-').map(p => p.trim());
+  const parts = openingHours.split(/[-–—]/).map(p => p.trim());
   const opens = parts[0] && /^\d{2}:\d{2}$/.test(parts[0]) ? parts[0] : '08:00';
   const closes = parts[1] && /^\d{2}:\d{2}$/.test(parts[1]) ? parts[1] : '23:00';
   return { opens_at: opens, closes_at: closes };

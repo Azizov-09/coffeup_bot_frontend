@@ -49,13 +49,7 @@ export function OrderDetailPage() {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [receiptOpen, setReceiptOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
-  const [branchId, setBranchId] = useState('');
   const [instructions, setInstructions] = useState('');
-  const [address, setAddress] = useState('');
-  const [landmark, setLandmark] = useState('');
-  const [entrance, setEntrance] = useState('');
-  const [apartment, setApartment] = useState('');
-  const [deliveryInstructions, setDeliveryInstructions] = useState('');
   const [editError, setEditError] = useState<string | null>(null);
 
   const query = useQuery({
@@ -63,12 +57,6 @@ export function OrderDetailPage() {
     queryFn: ({ signal }) => gateway.order(id, signal),
     enabled: gateway.available && !!id,
     refetchInterval: 10000,
-  });
-
-  const branchesQuery = useQuery({
-    queryKey: queryKeys.branches(''),
-    queryFn: ({ signal }) => gateway.branches('', signal),
-    enabled: gateway.available && editOpen,
   });
 
   const actionMutation = useMutation({
@@ -116,13 +104,13 @@ export function OrderDetailPage() {
       gateway.updateOrder(
         order.id,
         {
-          branchId,
+          branchId: order.branchId,
           instructions: instructions.trim() || null,
-          address: address.trim() || null,
-          landmark: landmark.trim() || null,
-          entrance: entrance.trim() || null,
-          apartment: apartment.trim() || null,
-          deliveryInstructions: deliveryInstructions.trim() || null,
+          address: order.geo.address,
+          landmark: order.geo.landmark,
+          entrance: order.geo.entrance,
+          apartment: order.geo.apartment,
+          deliveryInstructions: order.geo.deliveryInstructions,
           version: order.version,
         },
         `order:edit:${order.id}:v${order.version}`,
@@ -132,9 +120,12 @@ export function OrderDetailPage() {
       client.setQueryData(queryKeys.order(id), updated);
       await client.invalidateQueries({ queryKey: ['orders'] });
       setEditOpen(false);
-      notify("Buyurtma ma'lumotlari yangilandi.");
+      notify("Buyurtma izohi yangilandi.");
     },
     onError: failure => {
+      if (failure instanceof ApiError && [400, 403, 404, 422].includes(failure.status)) {
+        finishLogicalOperation(`order:edit:${id}:v${query.data?.version ?? 0}`);
+      }
       if (failure instanceof ApiError && failure.status === 409) {
         void query.refetch();
       }
@@ -143,13 +134,7 @@ export function OrderDetailPage() {
   });
 
   function openEdit(order: OrderDetail) {
-    setBranchId(order.branchId);
     setInstructions(order.instructions ?? '');
-    setAddress(order.geo.address ?? '');
-    setLandmark(order.geo.landmark ?? '');
-    setEntrance(order.geo.entrance ?? '');
-    setApartment(order.geo.apartment ?? '');
-    setDeliveryInstructions(order.geo.deliveryInstructions ?? '');
     setEditError(null);
     setEditOpen(true);
   }
@@ -225,7 +210,7 @@ export function OrderDetailPage() {
                 {order.canEdit && session?.role !== 'WAITER' && (
                   <Button variant="secondary" onClick={() => openEdit(order)}>
                     <Edit3 size={16} />
-                    Tahrirlash / Filial
+                    Izohni tahrirlash
                   </Button>
                 )}
                 {order.allowedActions.includes('CANCEL') && (
@@ -407,7 +392,7 @@ export function OrderDetailPage() {
 
           <Dialog
             open={editOpen}
-            title={`Buyurtmani tahrirlash — #${order.number}`}
+            title={`Buyurtma izohini tahrirlash — #${order.number}`}
             onClose={() => setEditOpen(false)}
           >
             <form
@@ -417,62 +402,12 @@ export function OrderDetailPage() {
                 editMutation.mutate(order);
               }}
             >
-              <Field label="Filial" htmlFor="edit-branch">
-                <select
-                  id="edit-branch"
-                  value={branchId}
-                  onChange={event => setBranchId(event.target.value)}
-                >
-                  {(branchesQuery.data ?? [])
-                    .filter(item => !item.archived)
-                    .map(item => (
-                      <option key={item.id} value={item.id}>
-                        {item.name}
-                      </option>
-                    ))}
-                </select>
-              </Field>
-              {order.fulfillment === 'DELIVERY' && (
-                <>
-                  <Field label="Manzil" htmlFor="edit-address">
-                    <input
-                      id="edit-address"
-                      value={address}
-                      onChange={event => setAddress(event.target.value)}
-                    />
-                  </Field>
-                  <div className="form-grid-3">
-                    <Field label="Mo'ljal" htmlFor="edit-landmark">
-                      <input
-                        id="edit-landmark"
-                        value={landmark}
-                        onChange={event => setLandmark(event.target.value)}
-                      />
-                    </Field>
-                    <Field label="Pod'ezd" htmlFor="edit-entrance">
-                      <input
-                        id="edit-entrance"
-                        value={entrance}
-                        onChange={event => setEntrance(event.target.value)}
-                      />
-                    </Field>
-                    <Field label="Xonadon" htmlFor="edit-apt">
-                      <input
-                        id="edit-apt"
-                        value={apartment}
-                        onChange={event => setApartment(event.target.value)}
-                      />
-                    </Field>
-                  </div>
-                  <Field label="Yetkazish izohi" htmlFor="edit-del-note">
-                    <input
-                      id="edit-del-note"
-                      value={deliveryInstructions}
-                      onChange={event => setDeliveryInstructions(event.target.value)}
-                    />
-                  </Field>
-                </>
-              )}
+              <div className="notice">
+                <span>
+                  Filial va yetkazib berish manzili buyurtma tasdiqlangandan keyin o'zgartirilmaydi;
+                  faqat buyurtma izohini yangilash mumkin.
+                </span>
+              </div>
               <Field label="Buyurtma izohi" htmlFor="edit-instructions">
                 <textarea
                   id="edit-instructions"

@@ -18,9 +18,22 @@ import { ActiveBadge } from '../../components/StatusBadge';
 import { useBusiness } from './businessContext';
 import { useNotify } from '../../components/toastContext';
 import { queryKeys } from '../../lib/query';
-import { errorMessage, finishLogicalOperation } from '../../lib/http';
-import { formatMoney, isValidCoordinates, mapLinks } from '../../lib/format';
+import { ApiError, errorMessage, finishLogicalOperation } from '../../lib/http';
+import {
+  formatMoney,
+  isValidCoordinates,
+  mapLinks,
+  normalizeUzbekPhone,
+} from '../../lib/format';
 import type { Branch } from './types';
+
+function normalizeOpeningHours(value: string): string | null {
+  const match = value
+    .trim()
+    .match(/^([01]\d|2[0-3]):([0-5]\d)\s*[-–—]\s*([01]\d|2[0-3]):([0-5]\d)$/);
+  if (!match) return null;
+  return `${match[1]}:${match[2]} - ${match[3]}:${match[4]}`;
+}
 
 interface BranchForm {
   name: string;
@@ -38,14 +51,14 @@ interface BranchForm {
 const emptyBranch = (): BranchForm => ({
   name: '',
   address: '',
-  phone: '+998',
+  phone: '',
   latitude: '',
   longitude: '',
   openingHours: '08:00 - 23:00',
   active: true,
   deliveryEnabled: true,
   pickupEnabled: true,
-  minOrderAmount: 30000,
+  minOrderAmount: 0,
 });
 
 export function BranchesPage() {
@@ -68,21 +81,23 @@ export function BranchesPage() {
 
   const saveMutation = useMutation({
     mutationFn: (payload: {
-      lat: number | null;
-      lng: number | null;
+      lat: number;
+      lng: number;
+      phone: string;
+      openingHours: string;
     }) =>
       gateway.saveBranch(
         {
           ...(editing ? { id: editing.id, version: editing.version } : {}),
           name: form.name.trim(),
           address: form.address.trim(),
-          phone: form.phone.trim(),
+          phone: payload.phone,
           latitude: payload.lat,
           longitude: payload.lng,
-          openingHours: form.openingHours.trim(),
+          openingHours: payload.openingHours,
           active: form.active,
-          deliveryEnabled: form.deliveryEnabled,
-          pickupEnabled: form.pickupEnabled,
+          deliveryEnabled: true,
+          pickupEnabled: true,
           deliveryFee: 0,
           minOrderAmount: form.minOrderAmount,
         },
@@ -94,7 +109,12 @@ export function BranchesPage() {
       setOpen(false);
       notify(editing ? 'Filial yangilandi.' : 'Yangi filial yaratildi.');
     },
-    onError: failure => setFormError(errorMessage(failure)),
+    onError: failure => {
+      if (failure instanceof ApiError && [400, 403, 404, 422].includes(failure.status)) {
+        finishLogicalOperation(`branch:save:${editing?.id ?? 'new'}`);
+      }
+      setFormError(errorMessage(failure));
+    },
   });
 
   const archiveMutation = useMutation({
@@ -139,18 +159,29 @@ export function BranchesPage() {
       setFormError('Filial nomi va manzilini kiriting.');
       return;
     }
+    const rawPhone = form.phone.trim();
+    let normalizedPhone = '';
+    if (rawPhone && rawPhone !== '+998') {
+      const checked = normalizeUzbekPhone(rawPhone);
+      if (!checked) {
+        setFormError("Telefon raqamini +998 XX XXX-XX-XX formatida kiriting.");
+        return;
+      }
+      normalizedPhone = checked;
+    }
     const lat = form.latitude.trim() ? Number(form.latitude) : null;
     const lng = form.longitude.trim() ? Number(form.longitude) : null;
-    if ((lat !== null || lng !== null) && !isValidCoordinates(lat, lng)) {
-      setFormError("Koordinatalar noto'g'ri (kenglik -90..90, uzunlik -180..180).");
+    if (lat === null || lng === null || !isValidCoordinates(lat, lng)) {
+      setFormError("GPS kenglik va uzunlik koordinatalarini to'g'ri kiriting (kenglik -90..90, uzunlik -180..180).");
       return;
     }
-    if (!form.deliveryEnabled && !form.pickupEnabled) {
-      setFormError("Yetkazib berish yoki olib ketishdan kamida bittasini yoqing.");
+    const openingHours = normalizeOpeningHours(form.openingHours);
+    if (!openingHours) {
+      setFormError("Ish vaqtini HH:MM - HH:MM ko'rinishida kiriting (masalan: 08:00 - 23:00).");
       return;
     }
     setFormError(null);
-    saveMutation.mutate({ lat, lng });
+    saveMutation.mutate({ lat, lng, phone: normalizedPhone, openingHours });
   }
 
   return (
@@ -317,6 +348,9 @@ export function BranchesPage() {
             <Field label="Telefon raqam" htmlFor="branch-phone">
               <input
                 id="branch-phone"
+                type="tel"
+                inputMode="tel"
+                placeholder="+998990824411"
                 value={form.phone}
                 onChange={event => setForm({ ...form, phone: event.target.value })}
               />
@@ -376,8 +410,8 @@ export function BranchesPage() {
           </Field>
           <div className="notice">
             <span>
-              Yetkazib berish barcha filiallarda <strong>BEPUL (0 UZS)</strong>. Buyurtma boshiga
-              faqat bir marta 10 000 UZS ustama qo'shiladi.
+              Yetkazib berish barcha filiallarda <strong>BEPUL (0 UZS)</strong>, olib ketish barcha
+              faol filiallarda ishlaydi. Buyurtma boshiga bir marta 10 000 UZS ustama qo'shiladi.
             </span>
           </div>
           <div className="checkbox-row">
@@ -385,16 +419,6 @@ export function BranchesPage() {
               label="Filial faol"
               checked={form.active}
               onChange={active => setForm({ ...form, active })}
-            />
-            <Checkbox
-              label="Yetkazib berish mavjud"
-              checked={form.deliveryEnabled}
-              onChange={deliveryEnabled => setForm({ ...form, deliveryEnabled })}
-            />
-            <Checkbox
-              label="Olib ketish mavjud"
-              checked={form.pickupEnabled}
-              onChange={pickupEnabled => setForm({ ...form, pickupEnabled })}
             />
           </div>
           {formError && (

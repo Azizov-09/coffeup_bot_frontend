@@ -5,6 +5,7 @@ export class ApiError extends Error {
     public readonly status: number,
     message: string,
     public readonly requestId: string | null = null,
+    public readonly code: string | null = null,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -23,6 +24,7 @@ const messages: Readonly<Record<number, string>> = {
 
 const errorSchema = z
   .object({
+    code: z.string().optional(),
     detail: z
       .union([
         z.string(),
@@ -36,9 +38,14 @@ const errorSchema = z
 const logicalKeys = new Map<string, string>();
 const pending = new Set<string>();
 let expireSession: (() => void) | undefined;
+let clearInvalidCsrf: (() => void) | undefined;
 
 export function setSessionExpiryHandler(handler: (() => void) | undefined) {
   expireSession = handler;
+}
+
+export function setCsrfInvalidHandler(handler: (() => void) | undefined) {
+  clearInvalidCsrf = handler;
 }
 
 export function clearRequestState() {
@@ -78,6 +85,7 @@ interface RequestOptions<T> {
   csrfToken?: string;
   logicalOperation?: string;
   signal?: AbortSignal;
+  suppressSessionExpiry?: boolean;
   decode: (value: unknown) => T;
 }
 
@@ -125,8 +133,8 @@ export async function apiRequest<T>(path: string, options: RequestOptions<T>): P
       throw new ApiError(0, "Server bilan aloqa yo'q. Ulanishni tekshiring.");
     }
     if (!response.ok) {
-      if (response.status === 401) expireSession?.();
       const parsed = errorSchema.safeParse(await response.json().catch(() => null));
+      const errorCode = parsed.success ? parsed.data.code ?? null : null;
       const fallback =
         response.status >= 500
           ? "Serverda xatolik. Keyinroq qayta urinib ko'ring."
@@ -145,7 +153,21 @@ export async function apiRequest<T>(path: string, options: RequestOptions<T>): P
         (parsed.success ? parsed.data.message : undefined) ||
         detailMessage ||
         fallback;
-      throw new ApiError(response.status, message.slice(0, 500), response.headers.get('X-Request-ID'));
+      if (response.status === 401 && !options.suppressSessionExpiry) {
+        clearInvalidCsrf?.();
+        expireSession?.();
+      } else if (
+        response.status === 403 &&
+        (errorCode === 'CSRF_INVALID' || /xavfsizlik tokeni|csrf/i.test(message))
+      ) {
+        clearInvalidCsrf?.();
+      }
+      throw new ApiError(
+        response.status,
+        message.slice(0, 500),
+        response.headers.get('X-Request-ID'),
+        errorCode,
+      );
     }
     const raw: unknown = response.status === 204 ? null : await response.json();
     try {

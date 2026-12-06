@@ -19,7 +19,7 @@ import { ActiveBadge } from '../../components/StatusBadge';
 import { useBusiness } from './businessContext';
 import { useNotify } from '../../components/toastContext';
 import { queryKeys } from '../../lib/query';
-import { errorMessage, finishLogicalOperation } from '../../lib/http';
+import { ApiError, errorMessage, finishLogicalOperation } from '../../lib/http';
 import { roleLabels, type StaffRole } from '../../lib/labels';
 import type { Employee } from './types';
 
@@ -93,7 +93,12 @@ export function EmployeesPage() {
       setOpen(false);
       notify(editing ? "Xodim ma'lumotlari yangilandi." : 'Yangi xodim yaratildi.');
     },
-    onError: failure => setFormError(errorMessage(failure)),
+    onError: failure => {
+      if (failure instanceof ApiError && [400, 403, 404, 422].includes(failure.status)) {
+        finishLogicalOperation(`employee:save:${editing?.id ?? 'new'}`);
+      }
+      setFormError(errorMessage(failure));
+    },
   });
 
   const statusMutation = useMutation({
@@ -150,8 +155,8 @@ export function EmployeesPage() {
       );
       return;
     }
-    if (!editing && form.initialPassword.length < 8) {
-      setFormError("Boshlang'ich parol kamida 8 ta belgidan iborat bo'lishi kerak.");
+    if (!editing && (form.initialPassword.length < 12 || form.initialPassword.length > 128)) {
+      setFormError("Boshlang'ich parol 12 dan 128 belgigacha bo'lishi kerak.");
       return;
     }
     setFormError(null);
@@ -246,10 +251,12 @@ export function EmployeesPage() {
                       <Edit3 size={15} />
                       Tahrirlash
                     </Button>
-                    <Button variant="ghost" onClick={() => setToggleTarget(row)}>
-                      <Power size={15} />
-                      {row.active ? 'Faolsizlantirish' : 'Faollashtirish'}
-                    </Button>
+                    {row.active && (
+                      <Button variant="ghost" onClick={() => setToggleTarget(row)}>
+                        <Power size={15} />
+                        Faolsizlantirish
+                      </Button>
+                    )}
                   </div>
                 ),
               },
@@ -267,9 +274,11 @@ export function EmployeesPage() {
                   <Button variant="secondary" onClick={() => openEdit(row)}>
                     Tahrirlash
                   </Button>
-                  <Button variant="ghost" onClick={() => setToggleTarget(row)}>
-                    {row.active ? 'Faolsizlantirish' : 'Faollashtirish'}
-                  </Button>
+                  {row.active && (
+                    <Button variant="ghost" onClick={() => setToggleTarget(row)}>
+                      Faolsizlantirish
+                    </Button>
+                  )}
                 </div>
               </>
             )}
@@ -291,22 +300,25 @@ export function EmployeesPage() {
               required
             />
           </Field>
-          <div className="form-grid-2">
+          <div className={editing ? undefined : 'form-grid-2'}>
             <Field label="Foydalanuvchi nomi" htmlFor="emp-username">
               <input
                 id="emp-username"
                 value={form.username}
+                disabled={!!editing}
                 onChange={event => setForm({ ...form, username: event.target.value })}
                 required
               />
             </Field>
-            <Field label="Telefon" htmlFor="emp-phone">
-              <input
-                id="emp-phone"
-                value={form.phone}
-                onChange={event => setForm({ ...form, phone: event.target.value })}
-              />
-            </Field>
+            {!editing && (
+              <Field label="Telefon" htmlFor="emp-phone">
+                <input
+                  id="emp-phone"
+                  value={form.phone}
+                  onChange={event => setForm({ ...form, phone: event.target.value })}
+                />
+              </Field>
+            )}
           </div>
           <div className="form-grid-2">
             <Field label="Rol" htmlFor="emp-role">
@@ -340,35 +352,37 @@ export function EmployeesPage() {
             </Field>
           </div>
           {!editing && (
-            <Field
-              label="Boshlang'ich parol"
-              htmlFor="emp-password"
-              hint="Kamida 8 ta belgi. Saqlangandan keyin ko'rsatilmaydi."
-            >
-              <div className="password-field">
-                <input
-                  id="emp-password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  value={form.initialPassword}
-                  onChange={event => setForm({ ...form, initialPassword: event.target.value })}
-                />
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={showPassword ? 'Parolni yashirish' : "Parolni ko'rsatish"}
-                  onClick={() => setShowPassword(value => !value)}
-                >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-            </Field>
+            <>
+              <Field
+                label="Boshlang'ich parol"
+                htmlFor="emp-password"
+                hint="Kamida 12 ta belgi. Saqlangandan keyin ko'rsatilmaydi."
+              >
+                <div className="password-field">
+                  <input
+                    id="emp-password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    value={form.initialPassword}
+                    onChange={event => setForm({ ...form, initialPassword: event.target.value })}
+                  />
+                  <button
+                    type="button"
+                    className="icon-button"
+                    aria-label={showPassword ? 'Parolni yashirish' : "Parolni ko'rsatish"}
+                    onClick={() => setShowPassword(value => !value)}
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+              </Field>
+              <Checkbox
+                label="Hisob faol"
+                checked={form.active}
+                onChange={active => setForm({ ...form, active })}
+              />
+            </>
           )}
-          <Checkbox
-            label="Hisob faol"
-            checked={form.active}
-            onChange={active => setForm({ ...form, active })}
-          />
           {formError && (
             <p className="form-error" role="alert">
               {formError}

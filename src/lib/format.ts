@@ -4,15 +4,21 @@ const currency = new Intl.NumberFormat('uz-UZ', {
   maximumFractionDigits: 0,
 });
 
-const dateTime = new Intl.DateTimeFormat('uz-UZ', {
+const dateTime = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Tashkent',
-  dateStyle: 'medium',
-  timeStyle: 'short',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
 });
 
-const shortDate = new Intl.DateTimeFormat('uz-UZ', {
+const shortDate = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Tashkent',
-  dateStyle: 'medium',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
 });
 
 export function formatMoney(value: number | null | undefined): string {
@@ -26,13 +32,17 @@ export function formatMoney(value: number | null | undefined): string {
 export function formatDate(value: string | null | undefined): string {
   if (!value) return '—';
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? 'Sana mavjud emas' : dateTime.format(date);
+  if (Number.isNaN(date.getTime())) return 'Sana mavjud emas';
+  const parts = Object.fromEntries(dateTime.formatToParts(date).map(p => [p.type, p.value]));
+  return `${parts.day}.${parts.month}.${parts.year} ${parts.hour}:${parts.minute}`;
 }
 
 export function formatShortDate(value: string | null | undefined): string {
   if (!value) return '—';
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? 'Sana mavjud emas' : shortDate.format(date);
+  if (Number.isNaN(date.getTime())) return 'Sana mavjud emas';
+  const parts = Object.fromEntries(shortDate.formatToParts(date).map(p => [p.type, p.value]));
+  return `${parts.day}.${parts.month}.${parts.year}`;
 }
 
 export function isValidCoordinates(

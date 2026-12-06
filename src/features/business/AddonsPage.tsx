@@ -18,7 +18,7 @@ import { ActiveBadge } from '../../components/StatusBadge';
 import { useBusiness } from './businessContext';
 import { useNotify } from '../../components/toastContext';
 import { queryKeys } from '../../lib/query';
-import { errorMessage, finishLogicalOperation } from '../../lib/http';
+import { ApiError, errorMessage, finishLogicalOperation } from '../../lib/http';
 import { formatMoney } from '../../lib/format';
 import type { AddonKind, ProductAddon } from './types';
 
@@ -69,7 +69,12 @@ export function AddonsPage() {
       setOpen(false);
       notify(editing ? "Qo'shimcha yangilandi." : "Qo'shimcha qo'shildi.");
     },
-    onError: failure => setFormError(errorMessage(failure)),
+    onError: failure => {
+      if (failure instanceof ApiError && [400, 403, 404, 422].includes(failure.status)) {
+        finishLogicalOperation(`addon:save:${editing?.id ?? 'new'}`);
+      }
+      setFormError(errorMessage(failure));
+    },
   });
 
   const archiveMutation = useMutation({
@@ -85,9 +90,9 @@ export function AddonsPage() {
 
   function openCreate() {
     setEditing(null);
-    setKind(tab === 'ALL' ? 'SYRUP' : tab);
+    setKind(tab === 'ALL' || tab === 'SUGAR' ? 'SYRUP' : tab);
     setName('');
-    setPrice(tab === 'SUGAR' ? 0 : 5000);
+    setPrice(5000);
     setActive(true);
     setFormError(null);
     setOpen(true);
@@ -121,7 +126,7 @@ export function AddonsPage() {
     <>
       <PageHeader
         title="Qo'shimchalar"
-        description="Siroplar, toppinglar, shakar darajalari va qo'shimcha ingredientlar."
+        description="Siroplar, toppinglar va qo'shimcha ingredientlar (shakar darajalari har bir mahsulot ichida sozlanadi)."
         action={
           <Button onClick={openCreate} disabled={!gateway.available}>
             <Plus size={17} />
@@ -140,7 +145,6 @@ export function AddonsPage() {
               { key: 'SYRUP', label: 'Siroplar' },
               { key: 'TOPPING', label: 'Toppinglar' },
               { key: 'INGREDIENT', label: 'Ingredientlar' },
-              { key: 'SUGAR', label: 'Shakar' },
             ]}
           />
         </div>
@@ -225,11 +229,13 @@ export function AddonsPage() {
               value={kind}
               onChange={event => setKind(event.target.value as AddonKind)}
             >
-              {Object.entries(kindLabels).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
+              {Object.entries(kindLabels)
+                .filter(([key]) => key !== 'SUGAR')
+                .map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
             </select>
           </Field>
           <Field label="Nomi" htmlFor="addon-name">

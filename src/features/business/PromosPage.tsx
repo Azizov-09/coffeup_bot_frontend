@@ -18,7 +18,7 @@ import { ActiveBadge } from '../../components/StatusBadge';
 import { useBusiness } from './businessContext';
 import { useNotify } from '../../components/toastContext';
 import { queryKeys } from '../../lib/query';
-import { errorMessage, finishLogicalOperation } from '../../lib/http';
+import { ApiError, errorMessage, finishLogicalOperation } from '../../lib/http';
 import { formatDate, formatMoney } from '../../lib/format';
 import type { PromoCode } from './types';
 
@@ -90,7 +90,12 @@ export function PromosPage() {
       setOpen(false);
       notify(editing ? 'Promo-kod yangilandi.' : 'Promo-kod yaratildi.');
     },
-    onError: failure => setFormError(errorMessage(failure)),
+    onError: failure => {
+      if (failure instanceof ApiError && [400, 403, 404, 422].includes(failure.status)) {
+        finishLogicalOperation(`promo:save:${editing?.id ?? 'new'}`);
+      }
+      setFormError(errorMessage(failure));
+    },
   });
 
   const deactivateMutation = useMutation({

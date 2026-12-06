@@ -14,8 +14,8 @@ const schema = z
     currentPassword: z.string().min(1, 'Joriy parolni kiriting.'),
     newPassword: z
       .string()
-      .min(8, "Yangi parol kamida 8 ta belgidan iborat bo'lishi kerak.")
-      .max(256, 'Parol juda uzun.'),
+      .min(12, "Yangi parol kamida 12 ta belgidan iborat bo'lishi kerak.")
+      .max(128, 'Parol 128 belgidan oshmasin.'),
     confirmPassword: z.string().min(1, 'Parolni tasdiqlang.'),
   })
   .refine(value => value.newPassword === value.confirmPassword, {
@@ -42,7 +42,7 @@ export function ProfilePage() {
         newPassword: values.newPassword,
       });
       form.reset();
-      notify('Parol yangilandi.');
+      notify('Parol yangilandi. Qayta kiring.');
     } catch (failure) {
       setError(errorMessage(failure));
       form.resetField('currentPassword');
@@ -67,6 +67,7 @@ export function ProfilePage() {
           </dl>
         </section>
 
+        <div className="profile-main-col">
         <section className="panel profile-password">
           <div className="panel-heading">
             <div>
@@ -158,6 +159,7 @@ export function ProfilePage() {
             </p>
           )}
         </section>
+        </div>
       </div>
     </>
   );

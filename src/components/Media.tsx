@@ -39,6 +39,7 @@ export function ImageUpload({
 }) {
   const inputId = useId();
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
+  const [failedPreview, setFailedPreview] = useState<string | null>(null);
   const [error, setError] = useState<string | undefined>();
 
   useEffect(() => {
@@ -48,16 +49,25 @@ export function ImageUpload({
   }, [objectUrl]);
 
   const preview = objectUrl ?? initialPreview;
+  const previewUnavailable = !!preview && failedPreview === preview;
 
   return (
     <Field label={label} htmlFor={inputId} error={error} hint={hint}>
       <label className="upload-area" htmlFor={inputId}>
-        {preview ? (
-          <img src={preview} alt="Tanlangan rasm" />
+        {preview && !previewUnavailable ? (
+          <img
+            src={preview}
+            alt="Tanlangan rasm"
+            onError={() => setFailedPreview(preview)}
+          />
         ) : (
           <>
             <ImagePlus size={27} />
-            <span>Rasm tanlash</span>
+            <span>
+              {previewUnavailable
+                ? 'Serverda rasm topilmadi — yangi rasm tanlang'
+                : 'Rasm tanlash'}
+            </span>
           </>
         )}
         <input

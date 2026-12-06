@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ApiError, apiRequest } from '../../lib/http';
+import { ApiError, apiRequest, finishLogicalOperation } from '../../lib/http';
 import { clearCsrfToken, ensureCsrfToken, refreshCsrfToken } from '../../lib/csrf';
 import type { AuthGateway, LoginValues, Session } from './model';
 import type { components } from '../../types/api.generated';
@@ -46,60 +46,83 @@ export const liveAuthGateway: AuthGateway = {
       const user = await apiRequest('/api/v1/auth/me', {
         method: 'GET',
         signal,
+        suppressSessionExpiry: true,
         decode: raw => userOutSchema.parse(raw),
       });
-      const csrfToken = await refreshCsrfToken(signal);
-      return toStaffSession(user, csrfToken);
+      if (signal.aborted) {
+        throw new DOMException('Aborted', 'AbortError');
+      }
+      const preview = toStaffSession(user);
+      const csrfToken = await refreshCsrfToken(signal, 'authenticated');
+      return { ...preview, csrfToken };
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 401) {
         clearCsrfToken();
         return null;
+      }
+      if (failure instanceof Error && failure.message.includes('faqat xodimlar')) {
+        clearCsrfToken();
       }
       throw failure;
     }
   },
 
   async login(values: LoginValues): Promise<Session> {
-    const preCsrf = await ensureCsrfToken();
-    const user = await apiRequest('/api/v1/auth/login', {
-      method: 'POST',
-      csrfToken: preCsrf,
-      logicalOperation: 'auth:login',
-      body: {
-        login: values.identifier.trim(),
-        password: values.password,
-      },
-      decode: raw => userOutSchema.parse(raw),
-    });
-    const sessionCsrf = await refreshCsrfToken();
-    return toStaffSession(user, sessionCsrf);
+    const preCsrf = await refreshCsrfToken(undefined, 'anonymous');
+    let user;
+    try {
+      user = await apiRequest('/api/v1/auth/login', {
+        method: 'POST',
+        csrfToken: preCsrf,
+        logicalOperation: 'auth:login',
+        suppressSessionExpiry: true,
+        body: {
+          login: values.identifier.trim(),
+          password: values.password,
+        },
+        decode: raw => userOutSchema.parse(raw),
+      });
+    } finally {
+      clearCsrfToken();
+      finishLogicalOperation('auth:login');
+    }
+    const preview = toStaffSession(user);
+    const sessionCsrf = await refreshCsrfToken(undefined, 'authenticated');
+    return { ...preview, csrfToken: sessionCsrf };
   },
 
   async logout(): Promise<void> {
-    const csrfToken = await ensureCsrfToken();
     try {
+      const csrfToken = await ensureCsrfToken(undefined, 'authenticated');
       await apiRequest('/api/v1/auth/logout', {
         method: 'POST',
         csrfToken,
         logicalOperation: 'auth:logout',
+        suppressSessionExpiry: true,
         decode: raw => raw,
       });
     } finally {
       clearCsrfToken();
+      finishLogicalOperation('auth:logout');
     }
   },
 
   async changePassword(values: { currentPassword: string; newPassword: string }): Promise<void> {
-    const csrfToken = await ensureCsrfToken();
-    await apiRequest('/api/v1/auth/change-password', {
-      method: 'POST',
-      csrfToken,
-      logicalOperation: 'auth:change-password',
-      body: {
-        current_password: values.currentPassword,
-        new_password: values.newPassword,
-      },
-      decode: raw => raw,
-    });
+    const csrfToken = await ensureCsrfToken(undefined, 'authenticated');
+    try {
+      await apiRequest('/api/v1/auth/change-password', {
+        method: 'POST',
+        csrfToken,
+        logicalOperation: 'auth:change-password',
+        body: {
+          current_password: values.currentPassword,
+          new_password: values.newPassword,
+        },
+        decode: raw => raw,
+      });
+    } finally {
+      clearCsrfToken();
+      finishLogicalOperation('auth:change-password');
+    }
   },
 };
