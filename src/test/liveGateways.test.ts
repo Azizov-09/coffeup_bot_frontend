@@ -688,4 +688,114 @@ describe('Live OpenAPI v1.1.0 Gateway Adapters', () => {
       ),
     ).rejects.toThrow(/shartnomasi hali mavjud emas/i);
   });
+
+  it('saves cash and card settings without irrelevant recipient data and reloads them', async () => {
+    const rows = [
+      {
+        id: 'cash-1',
+        version: 1,
+        created_at: '2026-12-01T10:00:00Z',
+        method: 'CASH',
+        recipient: '',
+        card_number: '',
+        qr_url: null,
+        active: false,
+      },
+      {
+        id: 'card-1',
+        version: 1,
+        created_at: '2026-12-01T10:00:00Z',
+        method: 'CARD_TRANSFER',
+        recipient: '',
+        card_number: '',
+        qr_url: null,
+        active: false,
+      },
+      {
+        id: 'qr-1',
+        version: 1,
+        created_at: '2026-12-01T10:00:00Z',
+        method: 'QR_TRANSFER',
+        recipient: '',
+        card_number: '',
+        qr_url: null,
+        active: false,
+      },
+    ];
+    const patches: Array<{ url: string; payload: Record<string, unknown> }> = [];
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url === '/api/v1/auth/csrf') {
+          return jsonResponse({ csrf_token: 'csrf-payment-settings' });
+        }
+        if (url === '/api/v1/payment-settings' && (!init?.method || init.method === 'GET')) {
+          return jsonResponse(rows);
+        }
+        if (url.startsWith('/api/v1/payment-settings/') && init?.method === 'PATCH') {
+          const payload = JSON.parse(String(init.body)) as Record<string, unknown>;
+          patches.push({ url, payload });
+          const row = rows.find(item => url.endsWith(`/${item.id}`));
+          if (!row) return jsonResponse({}, 404);
+          Object.assign(row, payload, { version: Number(payload.version) + 1 });
+          return jsonResponse(row);
+        }
+        return jsonResponse({}, 404);
+      }),
+    );
+
+    const saved = await liveBusinessGateway.savePaymentSettings(
+      {
+        recipientCard: '8600000000000000',
+        recipientName: 'Test Card Recipient',
+        cashEnabled: true,
+        cardTransferEnabled: true,
+        qrTransferEnabled: false,
+        branchSettings: [],
+        version: 1,
+      },
+      'payment-settings-contract',
+    );
+
+    expect(patches).toEqual([
+      {
+        url: '/api/v1/payment-settings/cash-1',
+        payload: { version: 1, active: true },
+      },
+      {
+        url: '/api/v1/payment-settings/card-1',
+        payload: {
+          version: 1,
+          active: true,
+          recipient: 'Test Card Recipient',
+          card_number: '8600000000000000',
+        },
+      },
+      {
+        url: '/api/v1/payment-settings/qr-1',
+        payload: { version: 1, active: false },
+      },
+    ]);
+    expect(saved).toMatchObject({
+      recipientCard: '8600000000000000',
+      recipientName: 'Test Card Recipient',
+      cashEnabled: true,
+      cardTransferEnabled: true,
+      qrTransferEnabled: false,
+      qrImageUrl: null,
+    });
+
+    const refreshed = await liveBusinessGateway.paymentSettings(
+      new AbortController().signal,
+    );
+    expect(refreshed).toMatchObject({
+      recipientCard: '8600000000000000',
+      recipientName: 'Test Card Recipient',
+      cashEnabled: true,
+      cardTransferEnabled: true,
+      qrTransferEnabled: false,
+    });
+  });
 });

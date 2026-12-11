@@ -19606,8 +19606,8 @@
           "recipient": {
             "type": "string",
             "maxLength": 120,
-            "minLength": 1,
-            "title": "Recipient"
+            "title": "Recipient",
+            "default": ""
           },
           "card_number": {
             "type": "string",
@@ -19624,7 +19624,6 @@
         "type": "object",
         "required": [
           "version",
-          "recipient",
           "active"
         ],
         "title": "PaymentSettingPatch"
@@ -19716,10 +19715,46 @@
             "title": "Description",
             "default": ""
           },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order",
+            "default": 0
+          },
           "active": {
             "type": "boolean",
             "title": "Active",
             "default": true
+          },
+          "menu_visible": {
+            "type": "boolean",
+            "title": "Menu Visible",
+            "default": true
+          },
+          "price_min": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Min"
+          },
+          "price_max": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Max"
           },
           "temperatures": {
             "items": {
@@ -19819,10 +19854,46 @@
             "title": "Description",
             "default": ""
           },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order",
+            "default": 0
+          },
           "active": {
             "type": "boolean",
             "title": "Active",
             "default": true
+          },
+          "menu_visible": {
+            "type": "boolean",
+            "title": "Menu Visible",
+            "default": true
+          },
+          "price_min": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Min"
+          },
+          "price_max": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Max"
           },
           "temperatures": {
             "items": {
@@ -19928,10 +19999,46 @@
             "title": "Description",
             "default": ""
           },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order",
+            "default": 0
+          },
           "active": {
             "type": "boolean",
             "title": "Active",
             "default": true
+          },
+          "menu_visible": {
+            "type": "boolean",
+            "title": "Menu Visible",
+            "default": true
+          },
+          "price_min": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Min"
+          },
+          "price_max": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Max"
           },
           "temperatures": {
             "items": {

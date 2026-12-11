@@ -1451,12 +1451,7 @@ export const liveBusinessGateway: BusinessGateway = {
 
     const qr = byMethod.get('QR_TRANSFER');
     if (qr) {
-      updates.push({
-        setting: qr,
-        active: input.qrTransferEnabled,
-        recipient: input.recipientName,
-        card_number: input.recipientCard,
-      });
+      updates.push({ setting: qr, active: input.qrTransferEnabled });
     }
 
     let latestQr = qr;
@@ -1470,7 +1465,9 @@ export const liveBusinessGateway: BusinessGateway = {
           body: {
             version: item.setting.version,
             active: item.active,
-            recipient: item.recipient ?? item.setting.recipient,
+            ...(item.recipient !== undefined
+              ? { recipient: item.recipient }
+              : {}),
             ...(item.card_number !== undefined ? { card_number: item.card_number } : {}),
           },
           decode: raw => paymentSettingOutSchema.parse(raw),

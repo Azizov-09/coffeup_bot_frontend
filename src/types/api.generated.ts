@@ -2648,7 +2648,10 @@ export interface components {
         PaymentSettingPatch: {
             /** Version */
             version: number;
-            /** Recipient */
+            /**
+             * Recipient
+             * @default
+             */
             recipient: string;
             /**
              * Card Number
@@ -2701,10 +2704,24 @@ export interface components {
              */
             description: string;
             /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+            /**
              * Active
              * @default true
              */
             active: boolean;
+            /**
+             * Menu Visible
+             * @default true
+             */
+            menu_visible: boolean;
+            /** Price Min */
+            price_min?: number | null;
+            /** Price Max */
+            price_max?: number | null;
             /**
              * Temperatures
              * @default [
@@ -2754,10 +2771,24 @@ export interface components {
              */
             description: string;
             /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+            /**
              * Active
              * @default true
              */
             active: boolean;
+            /**
+             * Menu Visible
+             * @default true
+             */
+            menu_visible: boolean;
+            /** Price Min */
+            price_min?: number | null;
+            /** Price Max */
+            price_max?: number | null;
             /**
              * Temperatures
              * @default [
@@ -2802,10 +2833,24 @@ export interface components {
              */
             description: string;
             /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+            /**
              * Active
              * @default true
              */
             active: boolean;
+            /**
+             * Menu Visible
+             * @default true
+             */
+            menu_visible: boolean;
+            /** Price Min */
+            price_min?: number | null;
+            /** Price Max */
+            price_max?: number | null;
             /**
              * Temperatures
              * @default [
