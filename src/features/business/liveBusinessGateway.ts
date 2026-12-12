@@ -273,7 +273,6 @@ export const liveBusinessGateway: BusinessGateway = {
       opens_at: hours.opens_at,
       closes_at: hours.closes_at,
       delivery_fee: 0,
-      minimum_order: input.minOrderAmount,
       active: input.active,
       ...(input.id ? { version: input.version ?? 1 } : {}),
     };
@@ -1343,7 +1342,6 @@ export const liveBusinessGateway: BusinessGateway = {
       address: '',
       deliveryEnabled: true,
       defaultDeliveryFee: 0,
-      defaultMinOrder: 0,
       prepTimeMinutes: 10,
       version: out.version,
     };

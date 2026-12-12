@@ -72,7 +72,6 @@ export const branchSchema = z.object({
   closes_at: z.string().optional().default('23:00'),
   delivery_radius_km: z.number().optional().default(5),
   delivery_fee: z.number().int().optional().default(0),
-  minimum_order: z.number().int().optional().default(0),
   active: z.boolean().optional().default(true),
 });
 
@@ -360,7 +359,6 @@ export function mapBranch(b: ApiBranchOut): Branch {
     deliveryEnabled: true,
     pickupEnabled: true,
     deliveryFee: b.delivery_fee ?? 0,
-    minOrderAmount: b.minimum_order ?? 0,
     employeeNames: [],
     version: b.version,
   };

@@ -45,7 +45,6 @@ interface BranchForm {
   active: boolean;
   deliveryEnabled: boolean;
   pickupEnabled: boolean;
-  minOrderAmount: number;
 }
 
 const emptyBranch = (): BranchForm => ({
@@ -58,7 +57,6 @@ const emptyBranch = (): BranchForm => ({
   active: true,
   deliveryEnabled: true,
   pickupEnabled: true,
-  minOrderAmount: 0,
 });
 
 export function BranchesPage() {
@@ -99,7 +97,6 @@ export function BranchesPage() {
           deliveryEnabled: true,
           pickupEnabled: true,
           deliveryFee: 0,
-          minOrderAmount: form.minOrderAmount,
         },
         `branch:save:${editing?.id ?? 'new'}`,
       ),
@@ -147,7 +144,6 @@ export function BranchesPage() {
       active: branch.active,
       deliveryEnabled: branch.deliveryEnabled,
       pickupEnabled: branch.pickupEnabled,
-      minOrderAmount: branch.minOrderAmount,
     });
     setFormError(null);
     setOpen(true);
@@ -252,8 +248,7 @@ export function BranchesPage() {
                         .join(' · ')}
                     </div>
                     <small className="text-muted">
-                      Yetkazish: {row.deliveryFee === 0 ? 'BEPUL' : formatMoney(row.deliveryFee)} ·
-                      Min: {formatMoney(row.minOrderAmount)}
+                      Yetkazish: {row.deliveryFee === 0 ? 'BEPUL' : formatMoney(row.deliveryFee)}
                     </small>
                   </div>
                 ),
@@ -393,25 +388,11 @@ export function BranchesPage() {
               />
             </Field>
           </div>
-          <Field label="Minimal buyurtma summasi (UZS)" htmlFor="branch-min">
-            <input
-              id="branch-min"
-              type="number"
-              min={0}
-              step={1000}
-              value={form.minOrderAmount}
-              onChange={event =>
-                setForm({
-                  ...form,
-                  minOrderAmount: Math.max(0, Math.trunc(Number(event.target.value) || 0)),
-                })
-              }
-            />
-          </Field>
           <div className="notice">
             <span>
               Yetkazib berish barcha filiallarda <strong>BEPUL (0 UZS)</strong>, olib ketish barcha
-              faol filiallarda ishlaydi. Buyurtma boshiga bir marta 10 000 UZS ustama qo'shiladi.
+              faol filiallarda ishlaydi. Istalgan summadagi buyurtma qabul qilinadi; buyurtma boshiga
+              bir marta 10 000 UZS ustama qo'shiladi.
             </span>
           </div>
           <div className="checkbox-row">

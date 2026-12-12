@@ -1797,11 +1797,6 @@ export interface components {
              */
             delivery_fee: number;
             /**
-             * Minimum Order
-             * @default 0
-             */
-            minimum_order: number;
-            /**
              * Active
              * @default true
              */
@@ -1852,11 +1847,6 @@ export interface components {
              */
             delivery_fee: number;
             /**
-             * Minimum Order
-             * @default 0
-             */
-            minimum_order: number;
-            /**
              * Active
              * @default true
              */
@@ -1899,11 +1889,6 @@ export interface components {
              * @default 0
              */
             delivery_fee: number;
-            /**
-             * Minimum Order
-             * @default 0
-             */
-            minimum_order: number;
             /**
              * Active
              * @default true

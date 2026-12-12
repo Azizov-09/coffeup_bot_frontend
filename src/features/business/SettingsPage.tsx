@@ -277,38 +277,21 @@ function BusinessSettingsTab() {
           </Field>
         </div>
 
-        <div className="form-grid-2">
-          <Field label="Minimal buyurtma (UZS)" htmlFor="set-min">
-            <input
-              id="set-min"
-              type="number"
-              min={0}
-              step={1000}
-              value={form.defaultMinOrder}
-              onChange={event =>
-                setDraft({
-                  ...form,
-                  defaultMinOrder: Math.max(0, Math.trunc(Number(event.target.value) || 0)),
-                })
-              }
-            />
-          </Field>
-          <Field label="Tayyorlash vaqti (daq)" htmlFor="set-prep">
-            <input
-              id="set-prep"
-              type="number"
-              min={1}
-              max={180}
-              value={form.prepTimeMinutes}
-              onChange={event =>
-                setDraft({
-                  ...form,
-                  prepTimeMinutes: Math.max(1, Math.trunc(Number(event.target.value) || 10)),
-                })
-              }
-            />
-          </Field>
-        </div>
+        <Field label="Tayyorlash vaqti (daq)" htmlFor="set-prep">
+          <input
+            id="set-prep"
+            type="number"
+            min={1}
+            max={180}
+            value={form.prepTimeMinutes}
+            onChange={event =>
+              setDraft({
+                ...form,
+                prepTimeMinutes: Math.max(1, Math.trunc(Number(event.target.value) || 10)),
+              })
+            }
+          />
+        </Field>
         <div className="notice">
           <span>
             Yetkazib berish barcha buyurtmalarda <strong>BEPUL (0 UZS)</strong>. Buyurtma boshiga bir

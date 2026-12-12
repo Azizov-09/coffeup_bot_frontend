@@ -219,7 +219,7 @@ describe('Production bugfixes: CSRF lifecycle, auth races, validation, media fal
     expect(screen.getByTestId('user')).toHaveTextContent('admin');
   });
 
-  it('supports 0 UZS minimum order, normalizes en-dash hours, omits fake toggles on BranchesPage', async () => {
+  it('omits minimum order controls, normalizes en-dash hours, and hides fake branch toggles', async () => {
     const saveBranch = vi.fn(async input => ({
       ...input,
       id: 'br-new',
@@ -248,6 +248,7 @@ describe('Production bugfixes: CSRF lifecycle, auth races, validation, media fal
 
     expect(within(dialog).queryByLabelText(/Yetkazib berish mavjud/i)).not.toBeInTheDocument();
     expect(within(dialog).queryByLabelText(/Olib ketish mavjud/i)).not.toBeInTheDocument();
+    expect(within(dialog).queryByLabelText(/minimal buyurtma/i)).not.toBeInTheDocument();
 
     fireEvent.change(within(dialog).getByLabelText('Filial nomi'), {
       target: { value: 'COFFEEUP — Asosiy filial' },
@@ -276,7 +277,6 @@ describe('Production bugfixes: CSRF lifecycle, auth races, validation, media fal
       latitude: 39.032101,
       longitude: 66.571714,
       openingHours: '08:00 - 23:00',
-      minOrderAmount: 0,
       deliveryFee: 0,
     });
   });
@@ -360,7 +360,6 @@ describe('Production bugfixes: CSRF lifecycle, auth races, validation, media fal
           deliveryEnabled: true,
           pickupEnabled: true,
           deliveryFee: 0,
-          minOrderAmount: 0,
           employeeNames: [],
           version: 1,
         },

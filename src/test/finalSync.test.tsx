@@ -344,7 +344,6 @@ describe('Final backend sync features', () => {
         deliveryEnabled: true,
         pickupEnabled: true,
         deliveryFee: 0,
-        minOrderAmount: 0,
         employeeNames: [],
         version: 1,
       },
@@ -516,11 +515,12 @@ describe('Final backend sync features', () => {
     expect(screen.getByText('@verified_owner')).toBeInTheDocument();
   });
 
-  it('removes conflicting delivery pricing inputs on BranchesPage and SettingsPage', async () => {
+  it('removes delivery pricing and minimum-order inputs from BranchesPage and SettingsPage', async () => {
     const branchUi = renderWithProviders(<BranchesPage />);
     expect(await screen.findByRole('heading', { name: 'Filiallar' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Yangi filial' }));
     expect(screen.queryByLabelText(/Yetkazib berish narxi/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/minimal buyurtma/i)).not.toBeInTheDocument();
     expect(screen.getByText(/BEPUL \(0 UZS\)/)).toBeInTheDocument();
     branchUi.unmount();
 
@@ -534,13 +534,13 @@ describe('Final backend sync features', () => {
           address: 'Toshkent',
           deliveryEnabled: true,
           defaultDeliveryFee: 0,
-          defaultMinOrder: 0,
           prepTimeMinutes: 10,
           version: 1,
         }),
       },
     });
-    expect(await screen.findByLabelText('Minimal buyurtma (UZS)')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Tayyorlash vaqti (daq)')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/minimal buyurtma/i)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Standart yetkazish narxi/i)).not.toBeInTheDocument();
     expect(settingsUi.container.textContent).toContain('BEPUL (0 UZS)');
     settingsUi.unmount();
@@ -638,7 +638,6 @@ describe('Final backend sync features', () => {
           address: 'Toshkent',
           deliveryEnabled: true,
           defaultDeliveryFee: 0,
-          defaultMinOrder: 0,
           prepTimeMinutes: 10,
           version: 1,
         }),
@@ -689,7 +688,6 @@ describe('Final backend sync features', () => {
           address: 'Toshkent',
           deliveryEnabled: true,
           defaultDeliveryFee: 0,
-          defaultMinOrder: 0,
           prepTimeMinutes: 10,
           version: 2,
         }),
@@ -713,7 +711,6 @@ describe('Final backend sync features', () => {
           address: 'Toshkent',
           deliveryEnabled: true,
           defaultDeliveryFee: 0,
-          defaultMinOrder: 0,
           prepTimeMinutes: 10,
           version: 1,
         }),

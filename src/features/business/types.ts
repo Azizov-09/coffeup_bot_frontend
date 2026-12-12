@@ -27,7 +27,6 @@ export interface Branch {
   deliveryEnabled: boolean;
   pickupEnabled: boolean;
   deliveryFee: number;
-  minOrderAmount: number;
   employeeNames: string[];
   version: number;
 }
@@ -44,7 +43,6 @@ export interface BranchInput {
   deliveryEnabled: boolean;
   pickupEnabled: boolean;
   deliveryFee: number;
-  minOrderAmount: number;
   version?: number;
 }
 
@@ -525,7 +523,6 @@ export interface BusinessSettingsData {
   address: string;
   deliveryEnabled: boolean;
   defaultDeliveryFee: number;
-  defaultMinOrder: number;
   prepTimeMinutes: number;
   version: number;
 }
